@@ -1,6 +1,7 @@
-const CACHE = 'sylumina-journal-v26';
+const CACHE = 'sylumina-journal-v28';
 
 const PRECACHE = [
+  './index.html',
   './journal.html',
   './tree.html',
   './habits.html',

@@ -2,958 +2,1126 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>最近一次</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Tracker</title>
   <link rel="manifest" href="./manifest-tracker.json">
   <link rel="icon" href="./tracker%20icon.png" type="image/png">
   <link rel="apple-touch-icon" href="./tracker%20icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="最近一次">
-  <meta name="theme-color" content="#f8f1df">
-
+  <meta name="apple-mobile-web-app-title" content="Tracker">
+  <meta name="theme-color" content="#fbfaf2">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     * { margin: 0; }
 
     :root {
-      --paper: #f8f1df;
-      --paper-deep: #efe4cc;
-      --card: rgba(255, 252, 240, 0.82);
-      --ink: #31362e;
-      --muted: #837e70;
-      --faint: #aaa391;
-      --sage: #68794b;
-      --sage-soft: #dfe3c9;
-      --terra: #b85135;
-      --terra-soft: #efd5c6;
-      --line: rgba(100, 88, 63, 0.17);
-      --shadow: 0 12px 30px rgba(92, 77, 50, 0.08);
-      --serif: "Songti SC", "STSong", "SimSun", serif;
-      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --paper: #fbfaf2;
+      --ink: #203047;
+      --muted: #8b8d84;
+      --line: rgba(39, 49, 45, 0.09);
+      --leaf: #91c85e;
+      --leaf-deep: #72ad45;
+      --theme-rgb: 114 173 69;
+      --theme-tile-start: #9bd066;
+      --theme-tile-end: #8ac45a;
+      --theme-soft: #c6e2a6;
+      --theme-softest: #e7f4d5;
+      --tile: rgba(255, 255, 255, 0.78);
+      --safe-top: max(env(safe-area-inset-top), 16px);
+      --safe-bottom: max(env(safe-area-inset-bottom), 14px);
+      color-scheme: light;
     }
 
-    html { background: var(--paper); }
+    html, body { width: 100%; height: 100%; }
+    html { background: #efefe9; }
     body {
-      min-height: 100vh;
+      min-height: 100dvh;
+      height: 100dvh;
+      overflow: clip;
       color: var(--ink);
-      background-color: var(--paper);
-      font-family: var(--serif);
+      background: #efefe9;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
     }
     button, input { font: inherit; }
-    button { color: inherit; }
+    button { color: inherit; -webkit-tap-highlight-color: transparent; }
 
-    @keyframes rise {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes stamp {
-      0% { transform: rotate(-3deg) scale(1); }
-      40% { transform: rotate(-3deg) scale(0.9); }
-      72% { transform: rotate(-3deg) scale(1.06); }
-      100% { transform: rotate(-3deg) scale(1); }
-    }
-    @keyframes fresh {
-      0% { background-color: var(--card); }
-      34% { background-color: rgba(219, 225, 192, 0.9); }
-      100% { background-color: var(--card); }
-    }
-
-    .page-shell {
-      width: min(1180px, 100%);
-      margin: 0 auto;
-      padding: 42px 18px 90px;
-    }
-
-    .hero {
+    .tracker-app {
       position: relative;
-      min-height: 196px;
-      padding: 8px 4px 28px;
-      border-bottom: 1px solid var(--line);
-      overflow: hidden;
-      animation: rise 0.45s ease both;
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      min-height: 620px;
+      margin: 0 auto;
+      overflow: clip;
+      background:
+        radial-gradient(circle at 50% 34%, rgb(var(--theme-rgb) / 0.08), transparent 36%),
+        var(--paper);
+      isolation: isolate;
     }
-    .hero-copy { position: relative; z-index: 1; }
-    .hero h1 {
-      font-size: clamp(40px, 7vw, 62px);
-      line-height: 1.08;
-      font-weight: 700;
-      letter-spacing: 0.04em;
+    .tracker-app[data-theme="wine"] {
+      --leaf: #bd6b61;
+      --leaf-deep: #a44f47;
+      --theme-rgb: 164 79 71;
+      --theme-tile-start: #cc8177;
+      --theme-tile-end: #b95f56;
+      --theme-soft: #e4bbb4;
+      --theme-softest: #f2ddd8;
     }
-    .hero-sub {
-      margin-top: 9px;
-      color: var(--muted);
-      font-size: clamp(16px, 2.8vw, 21px);
-      letter-spacing: 0.08em;
+    .tracker-app[data-theme="leaf"] {
+      --leaf: #91c85e;
+      --leaf-deep: #72ad45;
+      --theme-rgb: 114 173 69;
+      --theme-tile-start: #9bd066;
+      --theme-tile-end: #8ac45a;
+      --theme-soft: #c6e2a6;
+      --theme-softest: #e7f4d5;
     }
-    .today-line {
-      margin-top: 35px;
-      display: inline-flex;
-      align-items: center;
-      min-height: 38px;
-      padding: 6px 13px;
-      border: 1px solid rgba(104, 121, 75, 0.3);
-      border-radius: 11px;
-      color: #4e5941;
-      background: rgba(255, 252, 240, 0.56);
-      font-family: var(--sans);
-      font-size: 15px;
-      letter-spacing: 0.04em;
+    .tracker-app[data-theme="berry"] {
+      --leaf: #d47f9a;
+      --leaf-deep: #bd627e;
+      --theme-rgb: 189 98 126;
+      --theme-tile-start: #df93aa;
+      --theme-tile-end: #ca7894;
+      --theme-soft: #efc2d0;
+      --theme-softest: #f7e1e8;
     }
-    .hero-wash {
+
+    .main-header, .detail-header {
       position: absolute;
-      z-index: 0;
-      top: -76px;
-      right: -88px;
-      width: 285px;
-      height: 285px;
-      object-fit: contain;
-      opacity: 0.86;
+      z-index: 20;
+      top: 0;
+      right: 0;
+      left: 0;
+      display: grid;
+      align-items: end;
+      height: calc(var(--safe-top) + 62px);
+      padding: 0 28px 14px;
       pointer-events: none;
     }
-
-    .tracker-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-      padding-top: 24px;
-      align-items: start;
+    .main-header { grid-template-columns: 1fr auto; }
+    .main-header strong { font-size: 22px; font-weight: 680; letter-spacing: -0.02em; }
+    .main-header span { color: var(--leaf-deep); font-size: 19px; font-weight: 720; letter-spacing: 0.02em; }
+    .header-actions { display: flex; align-items: center; gap: 13px; pointer-events: auto; }
+    .manage-button {
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid rgba(42,53,47,.06);
+      border-radius: 17px;
+      color: #7e847c;
+      background: rgba(255,255,255,.72);
+      box-shadow: 0 4px 12px rgba(40,53,44,.05);
+      font-size: 12px;
+      font-weight: 620;
+      cursor: pointer;
     }
-
-    .item-card {
-      --accent: var(--sage);
-      --accent-soft: var(--sage-soft);
-      position: relative;
-      min-width: 0;
+    .detail-header { grid-template-columns: 1fr 2fr 1fr; pointer-events: auto; }
+    .detail-header[hidden], .main-header[hidden] { display: none; }
+    .detail-header strong {
       overflow: hidden;
-      border: 1px solid rgba(116, 102, 72, 0.18);
-      border-radius: 28px 23px 27px 22px;
-      background-color: var(--card);
-      box-shadow: var(--shadow);
-      animation: rise 0.4s ease both;
+      padding-bottom: 1px;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 19px;
+      font-weight: 650;
     }
-    .item-card.terra {
-      --accent: var(--terra);
-      --accent-soft: var(--terra-soft);
-    }
-    .item-card.flash { animation: fresh 0.7s ease; }
-    .card-core {
-      min-height: 358px;
-      padding: 22px 20px 17px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 108px;
-      grid-template-rows: auto 1fr auto;
-      column-gap: 13px;
-    }
-    .card-heading {
-      display: grid;
-      grid-template-columns: 72px minmax(0, 1fr);
-      gap: 12px;
-      align-items: center;
-      min-width: 0;
-    }
-    .sticker-wrap {
-      width: 72px;
-      height: 72px;
-      border-radius: 47% 53% 45% 55%;
-      background-color: color-mix(in srgb, var(--accent-soft) 52%, transparent);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-    }
-    .sticker {
-      width: 70px;
-      height: 70px;
-      object-fit: contain;
-      display: block;
-    }
-    .item-name {
-      min-width: 0;
-      font-size: 25px;
-      line-height: 1.2;
-      font-weight: 700;
-      letter-spacing: 0.035em;
-      overflow-wrap: anywhere;
-    }
-    .manage-btn {
-      align-self: start;
-      justify-self: end;
-      padding: 8px 3px;
+    .detail-header button {
+      min-height: 44px;
       border: 0;
       background: transparent;
-      color: var(--faint);
-      font-family: var(--sans);
-      font-size: 13px;
+      font-size: 15px;
+      font-weight: 540;
       cursor: pointer;
     }
-    .manage-btn:hover, .manage-btn:focus-visible { color: var(--accent); }
+    .detail-header button:first-child { text-align: left; }
+    .detail-header button:last-child { text-align: right; }
 
-    .distance-block {
-      align-self: center;
-      padding: 10px 0 7px 8px;
+    .screen-scroll {
+      position: absolute;
+      inset: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
-    .distance-main {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .tracker-content {
+      min-height: 100%;
+      padding: calc(var(--safe-top) + 100px) 25px calc(var(--safe-bottom) + 104px);
     }
-    .distance-number {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(78px, 21vw, 112px);
-      line-height: 0.88;
-      letter-spacing: -0.07em;
-    }
-    .distance-word {
-      font-size: 34px;
-      letter-spacing: 0.08em;
-    }
-    .distance-main.text-only .distance-number {
-      font-family: var(--serif);
-      font-size: 48px;
-      letter-spacing: 0.03em;
-      line-height: 1.15;
-    }
-    .last-date {
-      margin-top: 15px;
-      color: var(--muted);
-      font-family: var(--sans);
-      font-size: 14px;
-      letter-spacing: 0.04em;
-    }
-
-    .log-btn {
-      width: 102px;
-      height: 102px;
-      align-self: center;
-      justify-self: end;
-      border: 3px double var(--accent);
-      border-radius: 50%;
-      background: rgba(255, 252, 240, 0.34);
-      color: var(--accent);
-      font-size: 20px;
-      font-weight: 700;
-      line-height: 1.35;
-      letter-spacing: 0.08em;
-      transform: rotate(-3deg);
-      cursor: pointer;
-      transition: background-color 0.15s;
-    }
-    .log-btn:hover { background-color: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
-    .log-btn.popping { animation: stamp 0.38s ease; }
-
-    .growth {
-      grid-column: 1 / -1;
-      position: relative;
-      height: 56px;
-      margin-top: 4px;
+    .tracker-content.board-page {
       display: grid;
-      grid-template-columns: 44px 1fr 34px;
-      align-items: end;
-      gap: 0;
+      min-height: 100%;
+      align-items: center;
+      padding-top: calc(var(--safe-top) + 82px);
+      padding-bottom: calc(var(--safe-bottom) + 94px);
     }
-    .sprout {
-      width: 44px;
-      height: 44px;
-      object-fit: contain;
-      align-self: end;
-      position: relative;
-      z-index: 2;
-    }
-    .growth-track {
-      position: relative;
-      height: 30px;
-      border-bottom: 2px solid color-mix(in srgb, var(--accent) 82%, transparent);
-      display: flex;
-      align-items: end;
-      justify-content: flex-end;
-      gap: clamp(3px, 1.2vw, 7px);
-      padding: 0 4px 5px;
-      overflow: hidden;
-    }
-    .growth-dot {
-      flex: 0 0 auto;
-      width: var(--dot-size);
-      height: var(--dot-size);
-      border-radius: 50% 43% 51% 46%;
-      background-color: var(--accent);
-      opacity: calc(0.36 + var(--dot-index) * 0.055);
-    }
-    .today-mark {
-      height: 42px;
-      border-left: 2px solid var(--ink);
-      color: var(--muted);
-      font-family: var(--sans);
-      font-size: 12px;
-      line-height: 1;
-      padding: 0 0 0 5px;
-      display: flex;
-      align-items: flex-start;
+    .tracker-content.growth-page-wrap,
+    .tracker-content.stats-page-wrap,
+    .tracker-content.manage-page-wrap { padding-top: calc(var(--safe-top) + 94px); }
+    .tracker-content.detail-page-wrap {
+      padding-top: calc(var(--safe-top) + 80px);
+      padding-bottom: calc(var(--safe-bottom) + 30px);
     }
 
-    .card-menu {
-      display: none;
-      padding: 0 20px 16px;
-      gap: 8px;
-      justify-content: flex-end;
-    }
-    .card-menu.open { display: flex; }
-    .menu-action {
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: rgba(255, 252, 240, 0.68);
-      color: var(--muted);
-      padding: 8px 13px;
-      font-family: var(--sans);
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .menu-action:hover { color: var(--accent); border-color: var(--accent); }
-    .menu-action.delete:hover { color: var(--terra); border-color: var(--terra); }
-
-    .history-panel {
-      display: none;
-      border-top: 1px solid var(--line);
-      padding: 18px 20px 20px;
-      background-color: rgba(239, 228, 204, 0.28);
-    }
-    .history-panel.open { display: block; }
-    .history-head {
+    .board-section { display: grid; justify-items: center; gap: 14px; width: 100%; }
+    .board-tools {
       display: flex;
+      width: min(100%, 343px);
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 11px;
     }
-    .history-title { font-size: 16px; font-weight: 700; }
-    .history-count { color: var(--faint); font-family: var(--sans); font-size: 12px; }
-    .history-list { display: grid; gap: 5px; }
-    .history-entry {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      align-items: center;
-      gap: 10px;
-      min-height: 38px;
-      border-bottom: 1px dashed var(--line);
-      color: var(--muted);
-      font-family: var(--sans);
-      font-size: 13px;
-    }
-    .history-entry:last-child { border-bottom: 0; }
-    .history-ago { color: var(--faint); }
-    .history-del {
-      border: 0;
-      background: transparent;
-      color: var(--faint);
-      font-family: var(--sans);
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .history-del:hover { color: var(--terra); }
-    .history-empty { color: var(--faint); font-family: var(--sans); font-size: 13px; }
-
-    .add-card {
-      width: 100%;
-      min-height: 82px;
-      margin-top: 18px;
-      border: 2px dashed rgba(104, 121, 75, 0.58);
-      border-radius: 28px;
-      background: rgba(255, 252, 240, 0.36);
-      color: var(--sage);
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      transition: background-color 0.18s, transform 0.18s;
-    }
-    .add-card:hover { background-color: rgba(223, 227, 201, 0.5); }
-    .add-card:active { transform: scale(0.99); }
-
-    .tool-row {
+    .board-name {
       display: flex;
-      justify-content: center;
-      gap: 20px;
-      margin-top: 22px;
-    }
-    .tool-btn {
+      min-height: 34px;
+      align-items: center;
+      gap: 7px;
+      padding: 0;
       border: 0;
       background: transparent;
-      color: var(--faint);
-      padding: 7px;
-      font-family: var(--sans);
-      font-size: 13px;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
       cursor: pointer;
     }
-    .tool-btn:hover { color: var(--sage); }
-
-    .empty-state {
-      grid-column: 1 / -1;
-      padding: 54px 20px 42px;
-      text-align: center;
-      color: var(--muted);
+    .board-name small { color: #a0a39b; font-size: 10px; font-weight: 560; letter-spacing: 0; }
+    .board-actions { display: flex; align-items: center; gap: 8px; }
+    .theme-swatches {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 5px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.55);
     }
-    .empty-state img { width: 90px; height: 90px; object-fit: contain; }
-    .empty-state h2 { margin-top: 8px; font-size: 22px; }
-    .empty-state p { margin-top: 7px; font-family: var(--sans); font-size: 14px; }
-
-    .toast {
-      position: fixed;
-      z-index: 50;
-      left: 50%;
-      bottom: 34px;
-      transform: translateX(-50%);
-      max-width: calc(100vw - 36px);
-      padding: 10px 18px;
-      border-radius: 999px;
-      background: rgba(49, 54, 46, 0.91);
-      color: #fffaf0;
-      font-family: var(--sans);
-      font-size: 13px;
-      white-space: nowrap;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s;
-    }
-    .toast.show { opacity: 1; }
-
-    .modal-bg {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      padding: 18px;
-      align-items: flex-end;
-      justify-content: center;
-      background: rgba(49, 43, 32, 0.25);
-      backdrop-filter: blur(5px);
-    }
-    .modal-bg.open { display: flex; }
-    .modal {
-      width: min(560px, 100%);
-      max-height: min(780px, calc(100vh - 36px));
-      overflow: auto;
-      padding: 23px 20px 28px;
-      border: 1px solid rgba(116, 102, 72, 0.2);
-      border-radius: 28px 28px 18px 18px;
-      background: #fffaf0;
-      box-shadow: 0 22px 60px rgba(65, 51, 29, 0.2);
-      animation: rise 0.25s ease both;
-    }
-    .modal-title { font-size: 22px; font-weight: 700; }
-    .modal-field { margin-top: 18px; }
-    .modal-label {
-      display: block;
-      margin-bottom: 7px;
-      color: var(--muted);
-      font-family: var(--sans);
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .modal-input {
-      width: 100%;
-      min-height: 48px;
-      border: 1.5px solid rgba(104, 121, 75, 0.25);
-      border-radius: 14px;
-      background: var(--paper);
-      color: var(--ink);
-      padding: 11px 13px;
-      outline: 0;
-      font-family: var(--sans);
-      font-size: 16px;
-    }
-    .modal-input:focus { border-color: var(--sage); }
-    .sticker-picker {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 9px;
-    }
-    .sticker-choice {
-      aspect-ratio: 1;
-      min-width: 0;
-      border: 1px solid var(--line);
-      border-radius: 17px;
-      background: var(--paper);
-      padding: 4px;
+    .theme-swatch {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 3px solid transparent;
+      border-radius: 50%;
+      background-clip: padding-box;
       cursor: pointer;
     }
-    .sticker-choice img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .sticker-choice.selected {
-      border: 2px solid var(--sage);
-      background: var(--sage-soft);
-    }
-    .sticker-hint {
-      margin-top: 7px;
-      color: var(--faint);
-      font-family: var(--sans);
+    .theme-swatch.wine { background-color: #bd6b61; }
+    .theme-swatch.leaf { background-color: #91c85e; }
+    .theme-swatch.berry { background-color: #d47f9a; }
+    .theme-swatch.active { border-color: var(--paper); box-shadow: 0 0 0 2px currentColor; }
+    .theme-swatch.wine.active { color: #bd6b61; }
+    .theme-swatch.leaf.active { color: #91c85e; }
+    .theme-swatch.berry.active { color: #d47f9a; }
+    .shuffle-button {
+      min-height: 32px;
+      padding: 0 13px;
+      border: 1px solid rgba(61,81,62,.07);
+      border-radius: 16px;
+      color: #798774;
+      background: rgba(255,255,255,.72);
+      box-shadow: 0 5px 14px rgba(50,66,51,.05);
       font-size: 12px;
-    }
-    .modal-btns { display: flex; gap: 9px; margin-top: 22px; }
-    .modal-btn {
-      min-height: 48px;
-      border-radius: 14px;
-      font-family: var(--sans);
-      font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .modal-cancel {
-      flex: 1;
-      border: 1px solid var(--line);
-      background: var(--paper);
-      color: var(--muted);
+    .shuffle-button:active { transform: scale(.92); }
+    .board-grid {
+      display: grid;
+      width: min(100%, 343px);
+      aspect-ratio: 1;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid rgba(44,61,54,.045);
+      border-radius: 36px;
+      background: rgba(229,231,228,.8);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.52);
     }
-    .modal-confirm {
-      flex: 2;
+    .task-tile {
+      position: relative;
+      display: grid;
+      min-width: 0;
+      aspect-ratio: 1;
+      place-items: center;
+      padding: 13px 9px;
+      overflow: hidden;
       border: 0;
-      background: var(--sage);
-      color: #fffaf0;
+      border-radius: 25px;
+      color: #263022;
+      background: var(--tile);
+      box-shadow: 0 1px 0 rgba(255,255,255,.82) inset;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform .12s ease, background .2s ease, box-shadow .2s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .task-tile:active { transform: scale(.94); }
+    .task-tile > span:first-child {
+      position: relative;
+      z-index: 2;
+      max-width: 100%;
+      line-height: 1.22;
+      text-align: center;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+    }
+    .task-tile.done {
+      color: white;
+      background: linear-gradient(145deg, var(--theme-tile-start), var(--theme-tile-end));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 8px 18px rgb(var(--theme-rgb) / .13);
+    }
+    .task-tile.empty { pointer-events: none; background: rgba(255,255,255,.58); }
+    .task-tile.add {
+      pointer-events: auto;
+      color: #a1a49c;
+      border: 1px dashed rgb(var(--theme-rgb) / .2);
+      background: rgba(255,255,255,.64);
+      font-size: 12px;
+      font-weight: 590;
+    }
+    .task-tile small {
+      position: absolute;
+      z-index: 3;
+      right: 11px;
+      bottom: 9px;
+      color: rgba(255,255,255,.88);
+      font-size: 11px;
+      font-weight: 720;
+    }
+    .board-hint { color: #aaaba3; font-size: 12px; font-weight: 480; letter-spacing: .08em; }
+
+    .tab-bar {
+      position: absolute;
+      z-index: 20;
+      right: 38px;
+      bottom: calc(var(--safe-bottom) + 3px);
+      left: 38px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      min-height: 62px;
+      align-items: center;
+      border: 1px solid rgba(35,45,41,.035);
+      border-radius: 31px;
+      background: rgba(255,255,255,.9);
+      box-shadow: 0 12px 30px rgba(31,42,36,.08);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .tab-bar[hidden] { display: none; }
+    .tab-bar button {
+      position: relative;
+      align-self: stretch;
+      border: 0;
+      background: transparent;
+      color: #8d918a;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-bar button.active { color: var(--ink); }
+    .tab-bar button.active::after {
+      position: absolute;
+      right: 37%;
+      bottom: 10px;
+      left: 37%;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--leaf);
+      content: "";
+    }
+
+    .record-notice {
+      position: absolute;
+      z-index: 45;
+      top: 43%;
+      left: 50%;
+      display: grid;
+      width: 164px;
+      min-height: 154px;
+      place-items: center;
+      align-content: center;
+      gap: 6px;
+      padding: 18px;
+      border: 1px solid rgba(44,55,48,.04);
+      border-radius: 28px;
+      opacity: 0;
+      visibility: hidden;
+      background: rgba(255,255,255,.92);
+      box-shadow: 0 20px 50px rgba(38,53,43,.13);
+      transform: translate(-50%, -44%) scale(.9);
+      transition: opacity .18s ease, transform .24s ease, visibility .18s;
+      backdrop-filter: blur(22px);
+      pointer-events: none;
+    }
+    .record-notice.show { opacity: 1; visibility: visible; transform: translate(-50%,-50%) scale(1); }
+    .notice-check {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 50%;
+      color: white;
+      background: var(--leaf);
+      font-size: 25px;
       font-weight: 700;
     }
-    input[type="file"] { display: none; }
+    .record-notice strong { font-size: 17px; font-weight: 650; }
+    .record-notice small { color: var(--muted); font-size: 11px; }
 
-    @media (max-width: 719px) {
-      .page-shell { padding: 30px 14px 68px; }
-      .hero { min-height: 168px; padding: 4px 2px 21px; }
-      .hero h1 { font-size: 40px; }
-      .hero-sub { margin-top: 7px; font-size: 15px; }
-      .today-line { margin-top: 23px; min-height: 34px; padding: 5px 11px; font-size: 13px; }
-      .hero-wash { width: 228px; height: 228px; top: -62px; right: -76px; }
-
-      .tracker-grid { gap: 12px; padding-top: 16px; }
-      .item-card { border-radius: 23px 19px 22px 18px; }
-      .card-core {
-        min-height: 252px;
-        padding: 14px 15px 10px;
-        grid-template-columns: minmax(0, 1fr) 84px;
-        grid-template-rows: auto auto auto;
-        column-gap: 8px;
-        row-gap: 2px;
-      }
-      .card-heading { grid-template-columns: 56px minmax(0, 1fr); gap: 9px; }
-      .sticker-wrap { width: 56px; height: 56px; }
-      .sticker { width: 55px; height: 55px; }
-      .item-name { font-size: 22px; }
-      .manage-btn { padding: 5px 2px; font-size: 12px; }
-      .distance-block { padding: 6px 0 4px 5px; }
-      .distance-number { font-size: clamp(66px, 19vw, 82px); }
-      .distance-word { font-size: 27px; }
-      .distance-main.text-only .distance-number { font-size: 36px; }
-      .last-date { margin-top: 10px; font-size: 13px; }
-      .log-btn { width: 80px; height: 80px; font-size: 17px; }
-      .growth {
-        height: 42px;
-        margin-top: 0;
-        grid-template-columns: 34px 1fr 30px;
-      }
-      .sprout { width: 34px; height: 34px; }
-      .growth-track {
-        height: 23px;
-        gap: clamp(2px, 1vw, 5px);
-        padding: 0 3px 3px;
-      }
-      .today-mark { height: 32px; padding-left: 4px; font-size: 11px; }
-      .card-menu { padding: 0 15px 12px; }
-      .history-panel { padding: 15px; }
-      .add-card { min-height: 66px; margin-top: 14px; }
-      .tool-row { margin-top: 15px; }
+    .section-heading { margin-bottom: 24px; }
+    .section-heading p { margin: 0 0 5px; color: #999d94; font-size: 12px; letter-spacing: .02em; }
+    .section-heading h1 { margin: 0; font-size: 30px; font-weight: 680; letter-spacing: -.04em; }
+    .growth-bubbles {
+      position: relative;
+      width: 100%;
+      height: 395px;
+      overflow: hidden;
+      border-radius: 44px;
+      background: radial-gradient(circle at 50% 44%, rgb(var(--theme-rgb) / .12), rgba(249,248,239,.1) 58%, transparent 74%);
     }
-
-    @media (min-width: 720px) {
-      .page-shell { padding: 56px 28px 100px; }
-      .hero { min-height: 214px; padding-left: 8px; }
-      .hero-wash { width: 360px; height: 360px; top: -112px; right: -42px; }
-      .tracker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-      .distance-number { font-size: clamp(82px, 10vw, 110px); }
-      .add-card { min-height: 92px; }
-      .modal-bg { align-items: center; }
-      .modal { border-radius: 28px; }
+    .growth-bubble {
+      position: absolute;
+      z-index: 2;
+      top: var(--y);
+      left: var(--x);
+      display: grid;
+      width: var(--size);
+      height: var(--size);
+      place-items: center;
+      align-content: center;
+      gap: 6px;
+      padding: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 50%;
+      background: radial-gradient(circle at 33% 24%, rgba(255,255,255,.88), transparent 31%), linear-gradient(145deg, rgba(255,255,255,.93), rgba(235,240,226,.88));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.84), 0 14px 28px rgba(57,73,58,.09);
+      cursor: pointer;
+      transition: transform .16s ease;
     }
-    @media (min-width: 1120px) {
-      .tracker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .card-core { min-height: 366px; padding: 22px 19px 17px; grid-template-columns: minmax(0, 1fr) 98px; }
-      .log-btn { width: 94px; height: 94px; }
-      .distance-number { font-size: 98px; }
+    .growth-bubble:active { transform: scale(.9); }
+    .growth-bubble.sprout { background: radial-gradient(circle at 32% 23%, rgba(255,255,255,.72), transparent 29%), linear-gradient(145deg, color-mix(in srgb, var(--theme-softest) 88%, white), var(--theme-soft)); }
+    .growth-bubble.flower { background: radial-gradient(circle at 32% 23%, rgba(255,255,255,.76), transparent 29%), linear-gradient(145deg, rgba(247,235,215,.98), rgba(227,218,169,.92)); }
+    .growth-bubble strong, .growth-bubble small { position: relative; z-index: 1; max-width: 86%; text-align: center; }
+    .growth-bubble strong { line-height: 1.18; font-size: 15px; font-weight: 650; letter-spacing: -.025em; }
+    .growth-bubble small { color: rgba(66,84,64,.62); font-size: 11px; font-weight: 600; }
+    .bubble-hint { margin-top: -8px; color: #a2a59c; text-align: center; font-size: 12px; }
+
+    .detail-page { display: grid; justify-items: center; min-height: 660px; }
+    .elapsed-block { display: grid; justify-items: center; gap: 5px; }
+    .elapsed-block p { color: #93978e; font-size: 13px; font-weight: 510; }
+    .elapsed-block div { display: flex; align-items: baseline; gap: 4px; }
+    .elapsed-block strong { line-height: 1; font-size: 54px; font-weight: 650; letter-spacing: -.06em; }
+    .elapsed-block span { font-size: 17px; font-weight: 600; }
+    .plant-hero { position: relative; display: grid; width: 290px; height: 274px; margin-top: 8px; place-items: center; }
+    .plant-hero .watercolor { position: absolute; width: 310px; opacity: .12; transform: rotate(-9deg) scale(1.1); }
+    .plant-hero .sprout { position: relative; z-index: 2; width: 205px; height: 205px; object-fit: contain; filter: drop-shadow(0 18px 15px rgba(74,66,36,.1)); transform: scale(1.14); }
+    .stage-copy { display: grid; justify-items: center; gap: 5px; margin-top: -10px; }
+    .stage-copy strong { font-size: 20px; font-weight: 650; }
+    .stage-copy p { color: #999c93; font-size: 13px; }
+    .stage-track { position: relative; display: grid; width: 290px; grid-template-columns: repeat(3,1fr); margin-top: 36px; }
+    .stage-track::before { position: absolute; top: 6px; right: 16.5%; left: 16.5%; height: 2px; background: #e3e4df; content: ""; }
+    .stage { position: relative; z-index: 2; display: grid; justify-items: center; gap: 10px; color: #afb1aa; }
+    .stage span { width: 12px; height: 12px; border: 3px solid var(--paper); border-radius: 50%; background: #d8dad4; box-shadow: 0 0 0 1px #e2e3df; }
+    .stage strong { font-size: 12px; font-weight: 560; }
+    .stage.active { color: var(--leaf-deep); }
+    .stage.active span { background: var(--leaf); box-shadow: 0 0 0 1px #a9d480; }
+    .records-link { margin-top: 34px; padding: 10px 18px; border: 0; background: transparent; font-size: 14px; font-weight: 580; text-decoration: underline; text-decoration-color: rgba(32,48,71,.25); text-underline-offset: 5px; cursor: pointer; }
+
+    .stats-heading { position: relative; }
+    .stats-heading button { position: absolute; right: 0; bottom: 4px; border: 0; color: var(--leaf-deep); background: transparent; font-size: 12px; font-weight: 620; }
+    .stat-summary { display: grid; grid-template-columns: repeat(3,1fr); margin-bottom: 22px; padding: 19px 9px; border-radius: 23px; background: rgba(255,255,255,.77); }
+    .stat-summary div { display: grid; justify-items: center; gap: 4px; border-right: 1px solid var(--line); }
+    .stat-summary div:last-child { border-right: 0; }
+    .stat-summary strong { font-size: 24px; font-weight: 650; }
+    .stat-summary span { color: #9a9d95; font-size: 11px; }
+    .record-list { display: grid; gap: 2px; }
+    .record-list article { display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: center; min-height: 61px; padding: 0 5px; border-bottom: 1px solid var(--line); }
+    .record-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); }
+    .record-list article div { display: grid; gap: 3px; }
+    .record-list strong { font-size: 14px; font-weight: 610; }
+    .record-list small, .record-list time { color: #a0a29b; font-size: 11px; }
+    .record-empty { padding: 60px 0; color: #a0a29b; text-align: center; font-size: 13px; }
+
+    .heatmap-card {
+      margin-bottom: 22px;
+      padding: 18px 16px 16px;
+      border: 1px solid rgba(43,55,47,.04);
+      border-radius: 23px;
+      background: rgba(255,255,255,.76);
+    }
+    .heatmap-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+    .heatmap-head strong { font-size: 14px; font-weight: 640; }
+    .heatmap-head span { color: #9a9d95; font-size: 10px; }
+    .heatmap-scroll { overflow-x: auto; scrollbar-width: none; }
+    .heatmap-scroll::-webkit-scrollbar { display: none; }
+    .heatmap-grid {
+      display: grid;
+      width: max-content;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(7, 11px);
+      gap: 4px;
+    }
+    .heat-cell { width: 11px; height: 11px; border-radius: 3px; background: #ebece6; }
+    .heat-cell.level-1 { background: rgb(var(--theme-rgb) / .28); }
+    .heat-cell.level-2 { background: rgb(var(--theme-rgb) / .48); }
+    .heat-cell.level-3 { background: rgb(var(--theme-rgb) / .7); }
+    .heat-cell.level-4 { background: var(--leaf-deep); }
+    .heat-cell.future { opacity: .28; }
+    .heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 11px; color: #a0a29a; font-size: 9px; }
+    .heatmap-legend i { width: 9px; height: 9px; border-radius: 2px; background: #ebece6; }
+    .heatmap-legend i:nth-of-type(2) { background: rgb(var(--theme-rgb) / .34); }
+    .heatmap-legend i:nth-of-type(3) { background: rgb(var(--theme-rgb) / .62); }
+    .heatmap-legend i:nth-of-type(4) { background: var(--leaf-deep); }
+
+    .manage-heading { margin-bottom: 20px; }
+    .manage-stack { display: grid; gap: 14px; }
+    .manage-card {
+      padding: 19px;
+      border: 1px solid rgba(43,55,47,.045);
+      border-radius: 24px;
+      background: rgba(255,255,255,.76);
+      box-shadow: 0 8px 24px rgba(44,56,48,.035);
+    }
+    .manage-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .manage-card h2 { font-size: 16px; font-weight: 650; }
+    .manage-card p { margin-top: 5px; color: #969a91; font-size: 11px; line-height: 1.55; }
+    .manage-link {
+      min-height: 34px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 17px;
+      color: var(--leaf-deep);
+      background: var(--theme-softest);
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .backup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .backup-actions button {
+      min-height: 45px;
+      border: 1px solid rgba(43,55,47,.06);
+      border-radius: 15px;
+      background: #f5f5ef;
+      font-size: 13px;
+      font-weight: 620;
+    }
+    .backup-actions button:last-child { color: white; border-color: transparent; background: var(--leaf-deep); }
+    .archived-list { display: grid; gap: 9px; margin-top: 14px; }
+    .archive-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 45px; padding: 0 2px 0 5px; border-top: 1px solid var(--line); }
+    .archive-row:first-child { border-top: 0; }
+    .archive-row div { display: grid; gap: 2px; }
+    .archive-row strong { font-size: 13px; font-weight: 610; }
+    .archive-row small { color: #a0a29a; font-size: 10px; }
+    .archive-row button { min-height: 31px; padding: 0 11px; border: 0; border-radius: 15px; color: var(--leaf-deep); background: var(--theme-softest); font-size: 11px; font-weight: 620; }
+    .manage-empty { margin-top: 15px; padding: 17px; border-radius: 16px; color: #aaaDA5; background: #f6f6f1; text-align: center; font-size: 11px; }
+
+    .sheet-backdrop,
+    .group-backdrop,
+    .confirm-backdrop {
+      position: absolute;
+      z-index: 60;
+      inset: 0;
+      display: grid;
+      align-items: end;
+      opacity: 0;
+      visibility: hidden;
+      background: rgba(25,32,28,.18);
+      transition: opacity .2s ease, visibility .2s;
+    }
+    .sheet-backdrop.open,
+    .group-backdrop.open,
+    .confirm-backdrop.open { opacity: 1; visibility: visible; }
+    .sheet {
+      padding: 14px 22px calc(var(--safe-bottom) + 18px);
+      border-radius: 30px 30px 0 0;
+      background: #fffefa;
+      box-shadow: 0 -20px 55px rgba(31,42,36,.12);
+      transform: translateY(105%);
+      transition: transform .3s cubic-bezier(.2,.85,.3,1);
+    }
+    .sheet-backdrop.open .sheet,
+    .group-backdrop.open .sheet,
+    .confirm-backdrop.open .sheet { transform: translateY(0); }
+    .sheet-handle { width: 42px; height: 5px; margin: 0 auto 22px; border-radius: 3px; background: #d8d8d1; }
+    .sheet h2 { font-size: 22px; font-weight: 680; }
+    .sheet p { margin-top: 5px; color: #969990; font-size: 12px; }
+    .edit-form { display: grid; gap: 12px; margin-top: 22px; }
+    .edit-form label { color: #8e9288; font-size: 12px; font-weight: 550; }
+    .edit-form input, .edit-form select { width: 100%; min-height: 50px; padding: 0 15px; border: 1px solid rgba(43,55,47,.09); border-radius: 15px; outline: 0; color: var(--ink); background: #f7f7f2; font-size: 16px; }
+    .edit-form input:focus, .edit-form select:focus { border-color: var(--leaf); box-shadow: 0 0 0 3px rgb(var(--theme-rgb) / .15); }
+    .sheet-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+    .sheet-actions button { min-height: 48px; border: 0; border-radius: 15px; font-weight: 650; }
+    .sheet-cancel { color: #777c74; background: #f0f0ea; }
+    .sheet-save { color: white; background: var(--leaf-deep); }
+    .sheet-archive { min-height: 44px; border: 0; border-radius: 14px; color: #b06059; background: #f7eeee; font-size: 13px; font-weight: 620; }
+    .sheet-archive[hidden] { display: none; }
+    .group-list { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+    .group-chip { min-height: 38px; padding: 0 14px; border: 1px solid rgba(43,55,47,.07); border-radius: 19px; color: #7e837b; background: #f5f5ef; font-size: 12px; font-weight: 620; }
+    .group-chip.active { color: white; border-color: transparent; background: var(--leaf-deep); }
+    .group-create { display: grid; grid-template-columns: 1fr auto; gap: 9px; margin-top: 19px; }
+    .group-create input { min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid rgba(43,55,47,.09); border-radius: 14px; outline: 0; background: #f7f7f2; font-size: 15px; }
+    .group-create button { min-width: 72px; border: 0; border-radius: 14px; color: white; background: var(--leaf-deep); font-size: 12px; font-weight: 650; }
+    .sheet-close-wide { width: 100%; min-height: 46px; margin-top: 12px; border: 0; border-radius: 14px; color: #747a72; background: #f0f0ea; font-size: 13px; font-weight: 640; }
+    .confirm-sheet { padding-bottom: calc(var(--safe-bottom) + 22px); }
+    .confirm-sheet .sheet-actions { margin-top: 22px; }
+    input[type="file"][hidden] { display: none; }
+
+    @media (max-height: 740px) {
+      .tracker-content.board-page { padding-top: calc(var(--safe-top) + 76px); padding-bottom: calc(var(--safe-bottom) + 84px); }
+      .board-grid { width: min(100%, 318px); gap: 10px; padding: 12px; border-radius: 32px; }
+      .task-tile { border-radius: 22px; }
+      .board-section { gap: 10px; }
+      .tab-bar { min-height: 56px; }
+    }
+    @media (min-width: 600px) {
+      .tracker-app { box-shadow: 0 0 50px rgba(28,36,31,.09); }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
-  <main class="page-shell">
-    <header class="hero">
-      <img class="hero-wash" src="./assets/tracker-stickers/watercolor-wash.png" alt="" aria-hidden="true">
-      <div class="hero-copy">
-        <h1>最近一次</h1>
-        <p class="hero-sub">生活里的事，离现在有多远</p>
-        <div class="today-line" id="todayLine"></div>
-      </div>
+  <div class="tracker-app" id="app" data-theme="leaf">
+    <header class="main-header" id="mainHeader"><strong>Tracker</strong><div class="header-actions"><span id="starCount" aria-label="8颗星">★ 8</span><button type="button" class="manage-button" id="manageButton">管理</button></div></header>
+    <header class="detail-header" id="detailHeader" hidden>
+      <button type="button" id="detailBack">返回</button><strong id="detailTitle"></strong><button type="button" id="detailEdit">编辑</button>
     </header>
-
-    <section class="tracker-grid" id="itemList" aria-live="polite"></section>
-    <button class="add-card" id="addBtn">添加一件事</button>
-    <div class="tool-row">
-      <button class="tool-btn" id="exportBtn">导出备份</button>
-      <button class="tool-btn" id="importBtn">导入备份</button>
+    <div class="screen-scroll" id="screenScroll"><main class="tracker-content board-page" id="content"></main></div>
+    <nav class="tab-bar" id="tabBar" aria-label="主要页面">
+      <button type="button" data-page="board" class="active">棋盘</button>
+      <button type="button" data-page="growth">成长</button>
+      <button type="button" data-page="stats">统计</button>
+    </nav>
+    <div class="record-notice" id="notice" role="status"><span class="notice-check">✓</span><strong id="noticeTitle">记下啦</strong><small id="noticeText">小苗长大一点</small></div>
+    <div class="sheet-backdrop" id="sheetBackdrop" aria-hidden="true">
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="sheet-handle"></div>
+        <h2 id="sheetTitle">添加项目</h2>
+        <p id="sheetDescription">添加后会出现在棋盘的空白格里。</p>
+        <div class="edit-form">
+          <label for="taskName">项目名称</label>
+          <input id="taskName" maxlength="20" placeholder="输入名称" autocomplete="off">
+          <label for="taskGroup">所在分组</label>
+          <select id="taskGroup"></select>
+          <div class="sheet-actions"><button type="button" class="sheet-cancel" id="sheetCancel">取消</button><button type="button" class="sheet-save" id="sheetSave">添加</button></div>
+          <button type="button" class="sheet-archive" id="sheetArchive" hidden>归档项目</button>
+        </div>
+      </section>
     </div>
-    <input type="file" id="importFile" accept=".json,application/json">
-  </main>
-
-  <div class="toast" id="toast" role="status"></div>
-
-  <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal">
-      <h2 class="modal-title" id="modalTitle">添加记录项</h2>
-      <div class="modal-field">
-        <label class="modal-label" for="inputName">这件事叫什么</label>
-        <input class="modal-input" id="inputName" type="text" placeholder="比如：换床单" autocomplete="off">
-      </div>
-      <div class="modal-field">
-        <span class="modal-label">选择手绘贴纸</span>
-        <div class="sticker-picker" id="stickerPicker"></div>
-        <p class="sticker-hint">输入名称后会自动猜，也可以自己换。</p>
-      </div>
-      <div class="modal-btns">
-        <button class="modal-btn modal-cancel" id="modalCancel">取消</button>
-        <button class="modal-btn modal-confirm" id="modalConfirm">保存</button>
-      </div>
+    <div class="group-backdrop" id="groupBackdrop" aria-hidden="true">
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="groupSheetTitle">
+        <div class="sheet-handle"></div>
+        <h2 id="groupSheetTitle">项目分组</h2>
+        <p>切换棋盘，或者建立一个新的分组。</p>
+        <div class="group-list" id="groupList"></div>
+        <div class="group-create"><input id="groupName" maxlength="14" placeholder="新分组名称" autocomplete="off"><button type="button" id="groupAdd">新建</button></div>
+        <button type="button" class="sheet-close-wide" id="groupClose">完成</button>
+      </section>
     </div>
+    <div class="confirm-backdrop" id="confirmBackdrop" aria-hidden="true">
+      <section class="sheet confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="sheet-handle"></div>
+        <h2 id="confirmTitle">导入备份</h2>
+        <p id="confirmText">导入后会覆盖当前浏览器里的 Tracker 数据。</p>
+        <div class="sheet-actions"><button type="button" class="sheet-cancel" id="confirmCancel">取消</button><button type="button" class="sheet-save" id="confirmImport">确认导入</button></div>
+      </section>
+    </div>
+    <input type="file" id="importInput" accept="application/json,.json" hidden>
   </div>
-
   <script>
-    const STORAGE_KEY = 'xiaoshanTracker_v1';
-    const STICKERS = {
-      drink: { label: '奶茶或咖啡', src: './assets/tracker-stickers/drink.png' },
-      bedding: { label: '换床单', src: './assets/tracker-stickers/bedding.png' },
-      laundry: { label: '洗衣服', src: './assets/tracker-stickers/laundry.png' },
-      toilet: { label: 'WC 大号', src: './assets/tracker-stickers/toilet.png' },
-      toothbrush: { label: '刷牙', src: './assets/tracker-stickers/toothbrush.png' },
-      skincare: { label: '护肤', src: './assets/tracker-stickers/skincare.png' },
-      shower: { label: '洗澡', src: './assets/tracker-stickers/shower.png' },
-      hairwash: { label: '洗头', src: './assets/tracker-stickers/hairwash.png' }
-    };
-    const STICKER_ORDER = Object.keys(STICKERS);
-    const TERRA_STICKERS = new Set(['drink', 'toilet', 'skincare', 'hairwash']);
+    const STORAGE_KEY = 'sylumina-tracker-web-v3';
+    const LEGACY_STORAGE_KEYS = ['sylumina-tracker-web-v2', 'sylumina-tracker-web-v1'];
+    const THEMES = ['wine', 'leaf', 'berry'];
+    const app = document.getElementById('app');
+    const content = document.getElementById('content');
+    const screenScroll = document.getElementById('screenScroll');
+    const tabBar = document.getElementById('tabBar');
+    const mainHeader = document.getElementById('mainHeader');
+    const detailHeader = document.getElementById('detailHeader');
+    const manageButton = document.getElementById('manageButton');
+    const sheetBackdrop = document.getElementById('sheetBackdrop');
+    const taskNameInput = document.getElementById('taskName');
+    const taskGroupSelect = document.getElementById('taskGroup');
+    const sheetArchive = document.getElementById('sheetArchive');
+    const groupBackdrop = document.getElementById('groupBackdrop');
+    const groupNameInput = document.getElementById('groupName');
+    const groupList = document.getElementById('groupList');
+    const confirmBackdrop = document.getElementById('confirmBackdrop');
+    const importInput = document.getElementById('importInput');
+    let page = 'board';
+    let selectedTaskId = 'hair';
+    let statsTaskId = null;
+    let editorMode = 'add';
+    let noticeTimer = 0;
+    let holdTimer = 0;
+    let holdTriggered = false;
+    let pendingImport = null;
 
-    function safeData(value) {
-      return value && Array.isArray(value.items) && Array.isArray(value.log || [])
-        ? { items: value.items, log: value.log || [] }
-        : { items: [], log: [] };
+    function daysAgo(days, hour = 9, minute = 0) {
+      const date = new Date();
+      date.setDate(date.getDate() - days);
+      date.setHours(hour, minute, 0, 0);
+      return date.toISOString();
     }
-    function getData() {
-      try { return safeData(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
-      catch { return { items: [], log: [] }; }
+    function initialState() {
+      const groups = [{ id: 'daily', name: '日常' }];
+      const tasks = [
+        { id: 'water', name: '喝一杯水', groupId: 'daily', archived: false, history: [daysAgo(0,8,20), daysAgo(0,10,5)] },
+        { id: 'stand', name: '站立1分钟', groupId: 'daily', archived: false, history: [daysAgo(0,9,10)] },
+        { id: 'stretch', name: '拉伸身体', groupId: 'daily', archived: false, history: [daysAgo(0,7,40)] },
+        { id: 'fund', name: '看基金', groupId: 'daily', archived: false, history: [daysAgo(1,16,20)] },
+        { id: 'hair', name: '洗头', groupId: 'daily', archived: false, history: [daysAgo(8,21,15), daysAgo(6,20,40), daysAgo(3,0,10)] },
+        { id: 'bedding', name: '换床单', groupId: 'daily', archived: false, history: [daysAgo(26,11,0), daysAgo(12,11,0)] },
+      ];
+      return { tasks, order: tasks.map(task => task.id), groups, activeGroupId: 'daily', theme: 'leaf', stars: 8 };
     }
-    function saveData(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
-    function normalizedItemName(name) {
-      return String(name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('zh-CN');
+    function safeState(value) {
+      if (!value || !Array.isArray(value.tasks)) return initialState();
+      const rawGroups = Array.isArray(value.groups) ? value.groups : [];
+      const groups = rawGroups.filter(group => group && typeof group.id === 'string' && typeof group.name === 'string').map(group => ({
+        id: group.id,
+        name: group.name.trim().slice(0,14) || '未命名',
+      })).slice(0,20);
+      if (!groups.length) groups.push({ id: 'daily', name: '日常' });
+      const groupIds = groups.map(group => group.id);
+      const tasks = value.tasks.filter(task => task && typeof task.id === 'string' && typeof task.name === 'string').map(task => ({
+        id: task.id,
+        name: task.name.slice(0,20),
+        groupId: groupIds.includes(task.groupId) ? task.groupId : groups[0].id,
+        archived: Boolean(task.archived),
+        history: Array.isArray(task.history) ? task.history.filter(time => !Number.isNaN(new Date(time).getTime())) : [],
+      })).slice(0,180);
+      if (!tasks.length) return initialState();
+      const taskIds = tasks.map(task => task.id);
+      const order = Array.isArray(value.order) ? value.order.filter(id => taskIds.includes(id)) : [];
+      taskIds.forEach(id => { if (!order.includes(id)) order.push(id); });
+      return {
+        tasks,
+        order,
+        groups,
+        activeGroupId: groupIds.includes(value.activeGroupId) ? value.activeGroupId : groups[0].id,
+        theme: THEMES.includes(value.theme) ? value.theme : 'leaf',
+        stars: Number.isFinite(value.stars) ? Math.max(0, Math.round(value.stars)) : 8,
+      };
     }
-    function mergeTrackerData(existingValue, importedValue) {
-      const existing = safeData(existingValue);
-      const imported = safeData(importedValue);
-      const merged = { items: [], log: [] };
-      const itemById = new Map();
-      const itemByName = new Map();
-      const existingIdMap = new Map();
-      const importedIdMap = new Map();
-      const stats = { addedItems: 0, mergedItems: 0, addedLogs: 0, skippedLogs: 0 };
-
-      function acceptItem(rawItem, source, idMap) {
-        if (!rawItem || rawItem.id == null) return;
-        const sourceId = String(rawItem.id);
-        const name = String(rawItem.name || '').trim();
-        const nameKey = normalizedItemName(name);
-        if (!sourceId || !nameKey) return;
-
-        let target = itemById.get(sourceId) || itemByName.get(nameKey);
-        if (!target) {
-          target = { ...rawItem, id: sourceId, name };
-          merged.items.push(target);
-          itemById.set(sourceId, target);
-          itemByName.set(nameKey, target);
-          if (source === 'imported') stats.addedItems += 1;
-        } else {
-          if (!target.sticker && rawItem.sticker) target.sticker = rawItem.sticker;
-          if (source === 'imported' && target.id !== sourceId) stats.mergedItems += 1;
+    function loadState() {
+      try {
+        const current = localStorage.getItem(STORAGE_KEY);
+        if (current) return safeState(JSON.parse(current));
+        for (const key of LEGACY_STORAGE_KEYS) {
+          const legacy = localStorage.getItem(key);
+          if (legacy) return safeState(JSON.parse(legacy));
         }
-        idMap.set(sourceId, target.id);
+        return initialState();
       }
+      catch { return initialState(); }
+    }
+    let state = loadState();
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function escapeHTML(value) { return String(value).replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char])); }
+    function localDay(value) {
+      const date = typeof value === 'string' ? new Date(value) : value;
+      return `${date.getFullYear()}-${date.getMonth()+1}-${date.getDate()}`;
+    }
+    function isToday(value) { return localDay(value) === localDay(new Date()); }
+    function uniqueDays(history) { return new Set(history.map(localDay)).size; }
+    function latest(history) { return history.reduce((current,value) => !current || new Date(value) > new Date(current) ? value : current, undefined); }
+    function elapsedLabel(value) {
+      if (!value) return { value: '还没有', unit: '记录' };
+      const milliseconds = Math.max(0, Date.now() - new Date(value).getTime());
+      const minutes = Math.floor(milliseconds / 60000);
+      const hours = Math.floor(milliseconds / 3600000);
+      const days = Math.floor(milliseconds / 86400000);
+      if (days >= 1) return { value: String(days), unit: '天' };
+      if (hours >= 1) return { value: String(hours), unit: '小时' };
+      return { value: String(Math.max(1,minutes)), unit: '分钟' };
+    }
+    function vibrate(duration = 20) { if ('vibrate' in navigator) navigator.vibrate(duration); }
+    function activeGroup() { return state.groups.find(group => group.id === state.activeGroupId) || state.groups[0]; }
+    function orderedTasks() { return state.order.map(id => state.tasks.find(task => task.id === id)).filter(task => task && !task.archived && task.groupId === activeGroup().id); }
+    function selectedTask() { return state.tasks.find(task => task.id === selectedTaskId) || state.tasks[0]; }
 
-      existing.items.forEach(item => acceptItem(item, 'existing', existingIdMap));
-      imported.items.forEach(item => acceptItem(item, 'imported', importedIdMap));
-
-      const seenLogs = new Set();
-      function acceptLog(rawEntry, idMap, source) {
-        if (!rawEntry || rawEntry.itemId == null) return;
-        const targetId = idMap.get(String(rawEntry.itemId));
-        const time = Number(rawEntry.time);
-        if (!targetId || !Number.isFinite(time)) return;
-        const key = `${targetId}\u0000${time}`;
-        if (seenLogs.has(key)) {
-          if (source === 'imported') stats.skippedLogs += 1;
-          return;
-        }
-        seenLogs.add(key);
-        merged.log.push({ ...rawEntry, itemId: targetId, time });
-        if (source === 'imported') stats.addedLogs += 1;
-      }
-
-      existing.log.forEach(entry => acceptLog(entry, existingIdMap, 'existing'));
-      imported.log.forEach(entry => acceptLog(entry, importedIdMap, 'imported'));
-      return { data: merged, stats };
-    }
-    function escapeHTML(value) {
-      return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[char]));
-    }
-    function inferSticker(name) {
-      const text = String(name || '').toLowerCase();
-      if (/(奶茶|咖啡|拿铁|饮料|茶)/.test(text)) return 'drink';
-      if (/(床单|被套|床品|枕套|换床)/.test(text)) return 'bedding';
-      if (/(洗衣|衣服|袜子)/.test(text)) return 'laundry';
-      if (/(大号|wc|厕所|便便|排便)/.test(text)) return 'toilet';
-      if (/(刷牙|牙齿|牙刷)/.test(text)) return 'toothbrush';
-      if (/(护肤|面霜|面膜|乳液|精华)/.test(text)) return 'skincare';
-      if (/(洗头|护发|头发)/.test(text)) return 'hairwash';
-      if (/(洗澡|淋浴|沐浴)/.test(text)) return 'shower';
-      return 'bedding';
-    }
-    function stickerFor(item) { return STICKERS[item.sticker] ? item.sticker : inferSticker(item.name); }
-
-    function formatToday() {
-      const d = new Date();
-      const weekdays = ['周日','周一','周二','周三','周四','周五','周六'];
-      return `今天 ${d.getMonth() + 1} 月 ${d.getDate()} 日 · ${weekdays[d.getDay()]}`;
-    }
-    function formatShortDate(ts) {
-      const d = new Date(ts);
-      return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
-    }
-    function formatHistoryTime(ts) {
-      const d = new Date(ts);
-      const now = new Date();
-      const prefix = d.toDateString() === now.toDateString() ? '今天' : `${d.getMonth()+1}月${d.getDate()}日`;
-      return `${prefix} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-    }
-    function distanceParts(ts) {
-      if (!ts) return { number: '还没有', unit: '', textOnly: true, ago: '还没有记录过' };
-      const diff = Math.max(0, Date.now() - ts);
-      const mins = Math.floor(diff / 60000);
-      const hours = Math.floor(diff / 3600000);
-      const days = Math.floor(diff / 86400000);
-      if (mins < 1) return { number: '刚刚', unit: '', textOnly: true, ago: '刚刚' };
-      if (mins < 60) return { number: mins, unit: '分', textOnly: false, ago: `${mins} 分钟前` };
-      if (hours < 24) return { number: hours, unit: '时', textOnly: false, ago: `${hours} 小时前` };
-      if (days < 30) return { number: days, unit: '天', textOnly: false, ago: `${days} 天前` };
-      const months = Math.floor(days / 30);
-      if (months < 12) return { number: months, unit: '月', textOnly: false, ago: `${months} 个月前` };
-      const years = Math.floor(days / 365);
-      return { number: years, unit: '年', textOnly: false, ago: `${years} 年前` };
-    }
-    function growthDots(ts) {
-      const days = ts ? Math.floor((Date.now() - ts) / 86400000) : 0;
-      const count = Math.max(1, Math.min(18, days || 1));
-      return Array.from({ length: count }, (_, i) => {
-        const size = Math.round(5 + (i / Math.max(1, count - 1)) * 8);
-        return `<span class="growth-dot" style="--dot-size:${size}px;--dot-index:${i}"></span>`;
-      }).join('');
-    }
-
-    let expandedId = null;
-    let menuId = null;
-    let editingId = null;
-    let selectedSticker = 'bedding';
-
-    function render(flashId) {
-      document.getElementById('todayLine').textContent = formatToday();
-      const data = getData();
-      const list = document.getElementById('itemList');
-      if (!data.items.length) {
-        list.innerHTML = `<div class="empty-state"><img src="./assets/tracker-stickers/sprout.png" alt=""><h2>先种下一件事</h2><p>这里只记录最近一次，不给生活打分。</p></div>`;
-        return;
-      }
-
-      list.innerHTML = data.items.map((item, index) => {
-        const entries = data.log.filter(entry => entry.itemId === item.id).sort((a,b) => b.time - a.time);
-        const last = entries[0];
-        const distance = distanceParts(last?.time);
-        const stickerKey = stickerFor(item);
-        const accent = TERRA_STICKERS.has(stickerKey) ? ' terra' : '';
-        const isExpanded = expandedId === item.id;
-        const menuOpen = menuId === item.id;
-        const history = entries.slice(0, 30).map(entry => {
-          const ago = distanceParts(entry.time).ago;
-          return `<div class="history-entry"><span>${formatHistoryTime(entry.time)}</span><span class="history-ago">${escapeHTML(ago)}</span><button class="history-del" data-item="${escapeHTML(item.id)}" data-ts="${entry.time}">删除</button></div>`;
-        }).join('');
-
-        return `<article class="item-card${accent}${flashId === item.id ? ' flash' : ''}" id="card-${escapeHTML(item.id)}" style="animation-delay:${index * 0.035}s">
-          <div class="card-core">
-            <div class="card-heading">
-              <div class="sticker-wrap"><img class="sticker" src="${STICKERS[stickerKey].src}" alt=""></div>
-              <h2 class="item-name">${escapeHTML(item.name)}</h2>
-            </div>
-            <button class="manage-btn" data-id="${escapeHTML(item.id)}" aria-expanded="${menuOpen}">管理</button>
-            <div class="distance-block">
-              <div class="distance-main${distance.textOnly ? ' text-only' : ''}"><span class="distance-number">${escapeHTML(distance.number)}</span>${distance.unit ? `<span class="distance-word">${escapeHTML(distance.unit)}</span>` : ''}</div>
-              <div class="last-date">${last ? `上次录于 ${formatShortDate(last.time)}` : '等你留下第一次记录'}</div>
-            </div>
-            <button class="log-btn" data-id="${escapeHTML(item.id)}">现在<br>记录</button>
-            <div class="growth" aria-hidden="true">
-              <img class="sprout" src="./assets/tracker-stickers/sprout.png" alt="">
-              <div class="growth-track">${growthDots(last?.time)}</div>
-              <div class="today-mark">今天</div>
-            </div>
-          </div>
-          <div class="card-menu${menuOpen ? ' open' : ''}">
-            <button class="menu-action history-toggle" data-id="${escapeHTML(item.id)}">${isExpanded ? '收起记录' : '查看记录'}</button>
-            <button class="menu-action rename-btn" data-id="${escapeHTML(item.id)}">编辑</button>
-            <button class="menu-action delete del-btn" data-id="${escapeHTML(item.id)}">删除</button>
-          </div>
-          <div class="history-panel${isExpanded ? ' open' : ''}">
-            <div class="history-head"><span class="history-title">历史记录</span><span class="history-count">共 ${entries.length} 次</span></div>
-            <div class="history-list">${history || '<div class="history-empty">还没有记录</div>'}</div>
-          </div>
-        </article>`;
-      }).join('');
-      bindCardEvents();
-    }
-
-    function bindCardEvents() {
-      document.querySelectorAll('.log-btn').forEach(button => button.addEventListener('click', () => {
-        const id = button.dataset.id;
-        button.classList.add('popping');
-        const data = getData();
-        data.log.push({ itemId: id, time: Date.now() });
-        saveData(data);
-        render(id);
-        showToast('已经记下这一刻');
-      }));
-      document.querySelectorAll('.manage-btn').forEach(button => button.addEventListener('click', () => {
-        menuId = menuId === button.dataset.id ? null : button.dataset.id;
-        render();
-      }));
-      document.querySelectorAll('.history-toggle').forEach(button => button.addEventListener('click', () => {
-        expandedId = expandedId === button.dataset.id ? null : button.dataset.id;
-        render();
-      }));
-      document.querySelectorAll('.rename-btn').forEach(button => button.addEventListener('click', () => openModal(button.dataset.id)));
-      document.querySelectorAll('.del-btn').forEach(button => button.addEventListener('click', () => deleteItem(button.dataset.id)));
-      document.querySelectorAll('.history-del').forEach(button => button.addEventListener('click', () => {
-        const data = getData();
-        const ts = Number(button.dataset.ts);
-        data.log = data.log.filter(entry => !(entry.itemId === button.dataset.item && entry.time === ts));
-        saveData(data);
-        render();
-      }));
-    }
-
-    function deleteItem(id) {
-      const data = getData();
-      const item = data.items.find(candidate => candidate.id === id);
-      if (!item || !confirm(`删除「${item.name}」和它的全部记录？`)) return;
-      data.items = data.items.filter(candidate => candidate.id !== id);
-      data.log = data.log.filter(entry => entry.itemId !== id);
-      saveData(data);
-      expandedId = null;
-      menuId = null;
-      render();
-    }
-    function showToast(message, duration = 1500) {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.classList.add('show');
-      window.clearTimeout(showToast.timer);
-      showToast.timer = window.setTimeout(() => toast.classList.remove('show'), duration);
-    }
-
-    function renderStickerPicker() {
-      document.getElementById('stickerPicker').innerHTML = STICKER_ORDER.map(key => `<button class="sticker-choice${selectedSticker === key ? ' selected' : ''}" data-sticker="${key}" title="${STICKERS[key].label}" aria-label="${STICKERS[key].label}"><img src="${STICKERS[key].src}" alt=""></button>`).join('');
-      document.querySelectorAll('.sticker-choice').forEach(button => button.addEventListener('click', () => {
-        selectedSticker = button.dataset.sticker;
-        renderStickerPicker();
-      }));
-    }
-    function openModal(editId) {
-      editingId = editId || null;
-      const data = getData();
-      const item = editId ? data.items.find(candidate => candidate.id === editId) : null;
-      document.getElementById('modalTitle').textContent = item ? '编辑这件事' : '添加一件事';
-      document.getElementById('inputName').value = item?.name || '';
-      selectedSticker = item ? stickerFor(item) : 'bedding';
-      renderStickerPicker();
-      document.getElementById('modalBg').classList.add('open');
-      window.setTimeout(() => document.getElementById('inputName').focus(), 80);
-    }
-    function closeModal() {
-      document.getElementById('modalBg').classList.remove('open');
-      editingId = null;
-    }
-
-    document.getElementById('inputName').addEventListener('input', event => {
-      if (editingId || !event.target.value.trim()) return;
-      const guessed = inferSticker(event.target.value);
-      if (guessed !== selectedSticker) { selectedSticker = guessed; renderStickerPicker(); }
-    });
-    document.getElementById('inputName').addEventListener('keydown', event => {
-      if (event.key === 'Enter') document.getElementById('modalConfirm').click();
-    });
-    document.getElementById('addBtn').addEventListener('click', () => openModal());
-    document.getElementById('modalCancel').addEventListener('click', closeModal);
-    document.getElementById('modalBg').addEventListener('click', event => { if (event.target.id === 'modalBg') closeModal(); });
-    document.getElementById('modalConfirm').addEventListener('click', () => {
-      const name = document.getElementById('inputName').value.trim();
-      if (!name) { document.getElementById('inputName').focus(); return; }
-      const data = getData();
-      if (editingId) {
-        const item = data.items.find(candidate => candidate.id === editingId);
-        if (item) { item.name = name; item.sticker = selectedSticker; }
+    function render() {
+      app.dataset.theme = state.theme;
+      const starCount = document.getElementById('starCount');
+      starCount.textContent = `★ ${state.stars}`;
+      starCount.setAttribute('aria-label', `${state.stars}颗星`);
+      manageButton.textContent = page === 'manage' ? '完成' : '管理';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', '#fbfaf2');
+      const isDetail = page === 'detail';
+      mainHeader.hidden = isDetail;
+      detailHeader.hidden = !isDetail;
+      tabBar.hidden = isDetail;
+      if (isDetail) {
+        document.getElementById('detailTitle').textContent = selectedTask().name;
+        content.className = 'tracker-content detail-page-wrap';
+        renderDetail();
+      } else if (page === 'growth') {
+        content.className = 'tracker-content growth-page-wrap';
+        renderGrowth();
+      } else if (page === 'stats') {
+        content.className = 'tracker-content stats-page-wrap';
+        renderStats();
+      } else if (page === 'manage') {
+        content.className = 'tracker-content manage-page-wrap';
+        renderManage();
       } else {
-        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        data.items.push({ id, name, sticker: selectedSticker });
+        content.className = 'tracker-content board-page';
+        renderBoard();
       }
-      saveData(data);
-      closeModal();
-      render();
-    });
+      tabBar.querySelectorAll('button').forEach(button => button.classList.toggle('active', button.dataset.page === page));
+    }
 
-    document.getElementById('exportBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(getData(), null, 2)], { type: 'application/json' });
+    function renderBoard() {
+      const tasks = orderedTasks();
+      const cells = Array.from({length:9}, (_,index) => {
+        const task = tasks[index];
+        if (!task) {
+          return index === tasks.length
+            ? `<button type="button" class="task-tile empty add" data-add>添加项目</button>`
+            : `<div class="task-tile empty" aria-hidden="true"></div>`;
+        }
+        const count = task.history.filter(isToday).length;
+        return `<button type="button" class="task-tile${count ? ' done' : ''}" data-task="${escapeHTML(task.id)}" aria-label="${escapeHTML(task.name)}，${count ? `今天已完成${count}次` : '今天未完成'}，点击记录，长按查看成长"><span>${escapeHTML(task.name)}</span>${count > 1 ? `<small>×${count}</small>` : ''}</button>`;
+      }).join('');
+      content.innerHTML = `<section class="board-section" aria-label="今日棋盘">
+        <div class="board-tools"><button type="button" class="board-name" id="groupMenuButton">${escapeHTML(activeGroup().name)}<small>${tasks.length}/9</small></button><div class="board-actions">
+          <div class="theme-swatches" aria-label="主题颜色">${THEMES.map(theme => `<button type="button" class="theme-swatch ${theme}${state.theme === theme ? ' active' : ''}" data-theme="${theme}" aria-label="${theme === 'wine' ? '酒红' : theme === 'leaf' ? '叶绿' : '莓粉'}主题" aria-pressed="${state.theme === theme}"></button>`).join('')}</div>
+          <button type="button" class="shuffle-button" id="shuffleButton">打乱一下</button>
+        </div></div>
+        <div class="board-grid">${cells}</div><p class="board-hint">轻点记一次 · 长按看成长</p>
+      </section>`;
+      content.querySelectorAll('[data-theme]').forEach(button => button.addEventListener('click', () => { state.theme = button.dataset.theme; saveState(); vibrate(8); render(); }));
+      document.getElementById('groupMenuButton').addEventListener('click', openGroupSheet);
+      document.getElementById('shuffleButton').addEventListener('click', shuffleBoard);
+      const add = content.querySelector('[data-add]');
+      if (add) add.addEventListener('click', () => openEditor('add'));
+      content.querySelectorAll('[data-task]').forEach(bindTaskTile);
+    }
+
+    function bindTaskTile(tile) {
+      let startX = 0;
+      let startY = 0;
+      tile.addEventListener('pointerdown', event => {
+        holdTriggered = false;
+        startX = event.clientX;
+        startY = event.clientY;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          holdTriggered = true;
+          selectedTaskId = tile.dataset.task;
+          vibrate(12);
+          navigate('detail');
+        }, 480);
+      });
+      tile.addEventListener('pointermove', event => {
+        if (Math.hypot(event.clientX - startX, event.clientY - startY) > 10) clearTimeout(holdTimer);
+      });
+      ['pointerup','pointercancel','pointerleave'].forEach(type => tile.addEventListener(type, () => clearTimeout(holdTimer)));
+      tile.addEventListener('click', () => {
+        if (holdTriggered) { holdTriggered = false; return; }
+        recordTask(tile.dataset.task);
+      });
+      tile.addEventListener('contextmenu', event => { event.preventDefault(); selectedTaskId = tile.dataset.task; navigate('detail'); });
+    }
+
+    function recordTask(id) {
+      const task = state.tasks.find(item => item.id === id);
+      if (!task) return;
+      const firstToday = !task.history.some(isToday);
+      task.history.push(new Date().toISOString());
+      if (firstToday) state.stars += 1;
+      saveState();
+      vibrate(firstToday ? 24 : 14);
+      showNotice(firstToday);
+      render();
+    }
+    function showNotice(firstToday) {
+      const notice = document.getElementById('notice');
+      document.getElementById('noticeTitle').textContent = firstToday ? '记下啦' : '又记下一次';
+      document.getElementById('noticeText').textContent = firstToday ? '小苗长大一点' : '今天的次数已累加';
+      notice.classList.add('show');
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => notice.classList.remove('show'), 1250);
+    }
+    function shuffleBoard() {
+      const groupIds = orderedTasks().map(task => task.id);
+      const next = [...groupIds];
+      for (let index = next.length - 1; index > 0; index--) {
+        const swap = Math.floor(Math.random() * (index + 1));
+        [next[index], next[swap]] = [next[swap], next[index]];
+      }
+      if (next.length > 1 && next.every((id,index) => id === groupIds[index])) next.push(next.shift());
+      let cursor = 0;
+      state.order = state.order.map(id => groupIds.includes(id) ? next[cursor++] : id);
+      saveState();
+      vibrate(12);
+      render();
+    }
+
+    function renderGrowth() {
+      const tasks = orderedTasks();
+      const layouts = [
+        {x:2,y:7,size:96},{x:37,y:1,size:90},{x:68,y:8,size:94},
+        {x:0,y:35,size:84},{x:34,y:29,size:108},{x:70,y:38,size:86},
+        {x:5,y:66,size:84},{x:38,y:64,size:90},{x:71,y:67,size:82}
+      ];
+      const bubbles = tasks.map((task,index) => {
+        const days = uniqueDays(task.history);
+        const stage = days < 3 ? 'seed' : days < 12 ? 'sprout' : 'flower';
+        const layout = layouts[index % layouts.length];
+        const size = layout.size + Math.min(12,Math.max(0,days-1));
+        return `<button type="button" class="growth-bubble ${stage}" data-growth="${escapeHTML(task.id)}" style="--x:${layout.x}%;--y:${layout.y}%;--size:${size}px" aria-label="${escapeHTML(task.name)}，${days}个成长日，点击查看详情"><strong>${escapeHTML(task.name)}</strong><small>${days}天</small></button>`;
+      }).join('');
+      content.innerHTML = `<section><div class="section-heading"><p>${escapeHTML(activeGroup().name)} · 每个项目每天最多长大一点</p><h1>成长</h1></div>${tasks.length ? `<div class="growth-bubbles" aria-label="项目成长泡泡">${bubbles}</div><p class="bubble-hint">点一个泡泡看看它长到哪里了</p>` : '<div class="manage-empty">这个分组还没有项目</div>'}</section>`;
+      content.querySelectorAll('[data-growth]').forEach(button => button.addEventListener('click', () => { selectedTaskId = button.dataset.growth; navigate('detail'); }));
+    }
+
+    function renderDetail() {
+      const task = selectedTask();
+      const elapsed = elapsedLabel(latest(task.history));
+      const days = uniqueDays(task.history);
+      const activeStage = days < 3 ? 0 : days < 12 ? 1 : 2;
+      const stageNames = ['种子','小苗','开花'];
+      content.innerHTML = `<section class="detail-page">
+        <div class="elapsed-block"><p>距上次完成</p><div><strong>${escapeHTML(elapsed.value)}</strong><span>${escapeHTML(elapsed.unit)}</span></div></div>
+        <div class="plant-hero"><img class="watercolor" src="./assets/tracker-stickers/watercolor-wash.png" alt=""><img class="sprout" src="./assets/tracker-stickers/sprout.png" alt="一株正在成长的小苗"></div>
+        <div class="stage-copy"><strong>${activeStage === 0 ? '种子期' : activeStage === 1 ? '小苗期' : '开花期'}</strong><p>${activeStage === 2 ? '它已经开出一朵小花' : '它正在慢慢长大'}</p></div>
+        <div class="stage-track" aria-label="成长阶段">${stageNames.map((name,index) => `<div class="stage${index <= activeStage ? ' active' : ''}"><span></span><strong>${name}</strong></div>`).join('')}</div>
+        <button type="button" class="records-link" id="recordsLink">查看记录</button>
+      </section>`;
+      document.getElementById('recordsLink').addEventListener('click', () => { statsTaskId = task.id; navigate('stats', false); });
+    }
+
+    function renderHeatmap(records) {
+      const counts = new Map();
+      records.forEach(record => counts.set(localDay(record.time), (counts.get(localDay(record.time)) || 0) + 1));
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const start = new Date(today);
+      start.setDate(today.getDate() - (11 * 7 + today.getDay()));
+      const cells = Array.from({length:84}, (_,index) => {
+        const date = new Date(start);
+        date.setDate(start.getDate() + index);
+        const count = counts.get(localDay(date)) || 0;
+        const future = date > today;
+        const level = future ? 0 : Math.min(4, count);
+        const label = `${date.toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})}，${count}次记录`;
+        return `<span class="heat-cell level-${level}${future ? ' future' : ''}" title="${escapeHTML(label)}" aria-label="${escapeHTML(label)}"></span>`;
+      }).join('');
+      return `<section class="heatmap-card" aria-label="过去十二周热力图"><div class="heatmap-head"><strong>记录热力图</strong><span>过去 12 周</span></div><div class="heatmap-scroll"><div class="heatmap-grid">${cells}</div></div><div class="heatmap-legend"><span>少</span><i></i><i></i><i></i><i></i><span>多</span></div></section>`;
+    }
+
+    function renderStats() {
+      const visibleTasks = statsTaskId ? state.tasks.filter(task => task.id === statsTaskId) : state.tasks;
+      const records = visibleTasks.flatMap(task => task.history.map(time => ({id:`${task.id}-${time}`,task,time}))).sort((a,b) => new Date(b.time) - new Date(a.time));
+      const today = records.filter(record => isToday(record.time)).length;
+      const rows = records.map(item => {
+        const date = new Date(item.time);
+        const time = date.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+        return `<article><span class="record-dot"></span><div><strong>${escapeHTML(item.task.name)}</strong><small>${escapeHTML(localDay(item.time))}${item.task.archived ? ' · 已归档' : ''}</small></div><time>${escapeHTML(time)}</time></article>`;
+      }).join('');
+      content.innerHTML = `<section><div class="section-heading stats-heading"><p>${statsTaskId ? '这个项目的全部记录' : '完成次数会在这里累加'}</p><h1>${statsTaskId ? escapeHTML(visibleTasks[0]?.name || '统计') : '统计'}</h1>${statsTaskId ? '<button type="button" id="showAll">查看全部</button>' : ''}</div>
+        <div class="stat-summary"><div><strong>${today}</strong><span>今天</span></div><div><strong>${records.length}</strong><span>总次数</span></div><div><strong>${uniqueDays(records.map(item => item.time))}</strong><span>记录天数</span></div></div>
+        ${renderHeatmap(records)}
+        <div class="record-list">${rows || '<div class="record-empty">还没有记录</div>'}</div></section>`;
+      const showAll = document.getElementById('showAll');
+      if (showAll) showAll.addEventListener('click', () => { statsTaskId = null; render(); });
+    }
+
+    function renderManage() {
+      const archived = state.tasks.filter(task => task.archived);
+      const activeCount = state.tasks.filter(task => !task.archived).length;
+      const archivedRows = archived.map(task => {
+        const group = state.groups.find(item => item.id === task.groupId);
+        return `<div class="archive-row"><div><strong>${escapeHTML(task.name)}</strong><small>${escapeHTML(group?.name || '未分组')} · ${task.history.length} 次记录</small></div><button type="button" data-restore="${escapeHTML(task.id)}">恢复</button></div>`;
+      }).join('');
+      content.innerHTML = `<section><div class="section-heading manage-heading"><p>整理项目和本机数据</p><h1>管理</h1></div><div class="manage-stack">
+        <section class="manage-card"><div class="manage-card-head"><div><h2>项目分组</h2><p>${state.groups.length} 个分组 · ${activeCount} 个使用中的项目</p></div><button type="button" class="manage-link" id="manageGroups">打开</button></div></section>
+        <section class="manage-card"><div class="manage-card-head"><div><h2>数据备份</h2><p>导出为 JSON 文件；换手机或浏览器后可以再导入。</p></div></div><div class="backup-actions"><button type="button" id="exportData">导出数据</button><button type="button" id="importData">导入数据</button></div></section>
+        <section class="manage-card"><div class="manage-card-head"><div><h2>已归档项目</h2><p>归档不会删除记录，也仍会计入统计。</p></div><span>${archived.length}</span></div>${archivedRows ? `<div class="archived-list">${archivedRows}</div>` : '<div class="manage-empty">还没有归档项目</div>'}</section>
+      </div></section>`;
+      document.getElementById('manageGroups').addEventListener('click', openGroupSheet);
+      document.getElementById('exportData').addEventListener('click', exportData);
+      document.getElementById('importData').addEventListener('click', () => importInput.click());
+      content.querySelectorAll('[data-restore]').forEach(button => button.addEventListener('click', () => {
+        const task = state.tasks.find(item => item.id === button.dataset.restore);
+        if (!task) return;
+        task.archived = false;
+        state.activeGroupId = task.groupId;
+        saveState();
+        vibrate(14);
+        render();
+      }));
+    }
+
+    function navigate(nextPage, clearFilter = true) {
+      if (clearFilter) statsTaskId = null;
+      page = nextPage;
+      screenScroll.scrollTop = 0;
+      render();
+    }
+
+    function openEditor(mode) {
+      editorMode = mode;
+      const task = selectedTask();
+      document.getElementById('sheetTitle').textContent = mode === 'add' ? '添加项目' : '修改项目名称';
+      document.getElementById('sheetDescription').textContent = mode === 'add' ? '添加后会出现在棋盘的空白格里。' : '只会修改这个项目的名称。';
+      document.getElementById('sheetSave').textContent = mode === 'add' ? '添加' : '保存';
+      taskNameInput.value = mode === 'add' ? '' : task.name;
+      taskGroupSelect.innerHTML = state.groups.map(group => `<option value="${escapeHTML(group.id)}">${escapeHTML(group.name)}</option>`).join('');
+      taskGroupSelect.value = mode === 'add' ? activeGroup().id : task.groupId;
+      sheetArchive.hidden = mode !== 'edit';
+      sheetBackdrop.classList.add('open');
+      sheetBackdrop.setAttribute('aria-hidden','false');
+      setTimeout(() => taskNameInput.focus(), 180);
+    }
+    function closeEditor() {
+      sheetBackdrop.classList.remove('open');
+      sheetBackdrop.setAttribute('aria-hidden','true');
+      taskNameInput.blur();
+    }
+    function saveEditor() {
+      const name = taskNameInput.value.trim();
+      if (!name) { taskNameInput.focus(); return; }
+      if (editorMode === 'add') {
+        const groupId = taskGroupSelect.value;
+        if (state.tasks.filter(task => !task.archived && task.groupId === groupId).length >= 9) { closeEditor(); return; }
+        const id = `task-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+        state.tasks.push({id,name,groupId,archived:false,history:[]});
+        state.order.push(id);
+        state.activeGroupId = groupId;
+        vibrate(18);
+      } else {
+        selectedTask().name = name;
+        selectedTask().groupId = taskGroupSelect.value;
+      }
+      saveState();
+      closeEditor();
+      render();
+    }
+
+    function archiveSelectedTask() {
+      const task = selectedTask();
+      if (!task) return;
+      task.archived = true;
+      saveState();
+      closeEditor();
+      vibrate(18);
+      navigate('board');
+    }
+
+    function renderGroupList() {
+      groupList.innerHTML = state.groups.map(group => {
+        const count = state.tasks.filter(task => !task.archived && task.groupId === group.id).length;
+        return `<button type="button" class="group-chip${group.id === state.activeGroupId ? ' active' : ''}" data-group="${escapeHTML(group.id)}">${escapeHTML(group.name)} · ${count}</button>`;
+      }).join('');
+      groupList.querySelectorAll('[data-group]').forEach(button => button.addEventListener('click', () => {
+        state.activeGroupId = button.dataset.group;
+        saveState();
+        renderGroupList();
+        if (page !== 'manage') render();
+      }));
+    }
+    function openGroupSheet() {
+      groupNameInput.value = '';
+      renderGroupList();
+      groupBackdrop.classList.add('open');
+      groupBackdrop.setAttribute('aria-hidden','false');
+    }
+    function closeGroupSheet() {
+      groupBackdrop.classList.remove('open');
+      groupBackdrop.setAttribute('aria-hidden','true');
+      groupNameInput.blur();
+      render();
+    }
+    function addGroup() {
+      const name = groupNameInput.value.trim();
+      if (!name) { groupNameInput.focus(); return; }
+      const id = `group-${Date.now()}-${Math.random().toString(36).slice(2,6)}`;
+      state.groups.push({id,name:name.slice(0,14)});
+      state.activeGroupId = id;
+      groupNameInput.value = '';
+      saveState();
+      vibrate(14);
+      renderGroupList();
+    }
+
+    function exportData() {
+      const payload = { format: 'sylumina-tracker', version: 1, exportedAt: new Date().toISOString(), data: state };
+      const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      const d = new Date();
       link.href = url;
-      link.download = `最近一次-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+      link.download = `tracker-backup-${localDay(new Date())}.json`;
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
-    });
-    document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
-    document.getElementById('importFile').addEventListener('change', event => {
-      const file = event.target.files[0];
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function openImportConfirmation(nextState) {
+      pendingImport = nextState;
+      document.getElementById('confirmText').textContent = `备份里有 ${nextState.groups.length} 个分组、${nextState.tasks.length} 个项目。导入后会覆盖当前浏览器里的数据。`;
+      confirmBackdrop.classList.add('open');
+      confirmBackdrop.setAttribute('aria-hidden','false');
+    }
+    function closeImportConfirmation() {
+      pendingImport = null;
+      confirmBackdrop.classList.remove('open');
+      confirmBackdrop.setAttribute('aria-hidden','true');
+      importInput.value = '';
+    }
+    function confirmImport() {
+      if (!pendingImport) return;
+      state = pendingImport;
+      saveState();
+      pendingImport = null;
+      confirmBackdrop.classList.remove('open');
+      confirmBackdrop.setAttribute('aria-hidden','true');
+      importInput.value = '';
+      selectedTaskId = state.tasks[0]?.id || '';
+      navigate('board');
+      vibrate(22);
+    }
+    async function prepareImport(file) {
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = loadEvent => {
-        try {
-          const imported = safeData(JSON.parse(loadEvent.target.result));
-          const existing = getData();
-          const { data, stats } = mergeTrackerData(existing, imported);
-          saveData(data);
-          render();
-          const itemResult = stats.addedItems || stats.mergedItems
-            ? `新增 ${stats.addedItems} 项、合并 ${stats.mergedItems} 项`
-            : '项目无需变动';
-          const logResult = stats.addedLogs
-            ? `加入 ${stats.addedLogs} 条记录`
-            : '没有新记录';
-          const skippedResult = stats.skippedLogs ? `，跳过 ${stats.skippedLogs} 条重复记录` : '';
-          showToast(`${itemResult}；${logResult}${skippedResult}`, 3200);
-        } catch { alert('文件格式不对，请选择之前导出的 JSON 备份。'); }
-        event.target.value = '';
-      };
-      reader.readAsText(file);
-    });
+      try {
+        const parsed = JSON.parse(await file.text());
+        const raw = parsed?.data || parsed;
+        if (!raw || !Array.isArray(raw.tasks)) throw new Error('invalid backup');
+        const candidate = safeState(raw);
+        openImportConfirmation(candidate);
+      } catch {
+        importInput.value = '';
+        window.alert('这个备份文件无法读取。');
+      }
+    }
 
+    tabBar.querySelectorAll('button').forEach(button => button.addEventListener('click', () => navigate(button.dataset.page)));
+    manageButton.addEventListener('click', () => navigate(page === 'manage' ? 'board' : 'manage'));
+    document.getElementById('detailBack').addEventListener('click', () => navigate('board'));
+    document.getElementById('detailEdit').addEventListener('click', () => openEditor('edit'));
+    document.getElementById('sheetCancel').addEventListener('click', closeEditor);
+    document.getElementById('sheetSave').addEventListener('click', saveEditor);
+    sheetArchive.addEventListener('click', archiveSelectedTask);
+    taskNameInput.addEventListener('keydown', event => { if (event.key === 'Enter') saveEditor(); });
+    sheetBackdrop.addEventListener('click', event => { if (event.target === sheetBackdrop) closeEditor(); });
+    document.getElementById('groupClose').addEventListener('click', closeGroupSheet);
+    document.getElementById('groupAdd').addEventListener('click', addGroup);
+    groupNameInput.addEventListener('keydown', event => { if (event.key === 'Enter') addGroup(); });
+    groupBackdrop.addEventListener('click', event => { if (event.target === groupBackdrop) closeGroupSheet(); });
+    importInput.addEventListener('change', event => prepareImport(event.target.files?.[0]));
+    document.getElementById('confirmCancel').addEventListener('click', closeImportConfirmation);
+    document.getElementById('confirmImport').addEventListener('click', confirmImport);
+    confirmBackdrop.addEventListener('click', event => { if (event.target === confirmBackdrop) closeImportConfirmation(); });
     render();
-    window.setInterval(() => render(), 60000);
+    setInterval(() => { if (!sheetBackdrop.classList.contains('open')) render(); }, 60000);
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
   </script>
 </body>
