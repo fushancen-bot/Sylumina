@@ -978,6 +978,10 @@
       .entry-head { gap: 4px; }
       .sheet .thread-date button { padding-inline: 5px; }
     }
+    #recovery[hidden], #recovery [hidden] { display: none; }
+    #recovery { margin-bottom: 20px; line-height: 1.7; }
+    #recovery p { font-size: 14px; margin: 8px 0 12px; }
+    #recovery .data-actions { flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -1009,6 +1013,17 @@
       </div>
     </div>
   </header>
+
+  <section id="recovery" class="input-card" role="alert" hidden>
+    <strong id="recoveryTitle"></strong>
+    <p>已暂停写入。请先复制草稿，下载可读取的原件，勿清除浏览器数据。有正常备份时，可在另一个浏览器中导入核对。</p>
+    <div class="data-actions">
+      <button class="data-btn" id="rawJournal" hidden>下载碎碎念原件</button>
+      <button class="data-btn" id="rawDaily" hidden>下载旧版记录原件</button>
+      <button class="data-btn" id="rawMeta" hidden>下载备份附加字段</button>
+      <button class="data-btn" id="retryStorage">重新读取</button>
+    </div>
+  </section>
 
   <!-- ===== JOURNAL VIEW ===== -->
   <div id="view-journal">
@@ -1111,6 +1126,13 @@
 </dialog>
 
 <script>
+// Preferences must not prevent recovery when storage is unavailable.
+function preference(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function savePreference(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* Session only. */ }
+}
 // ===== Font =====
 const FONTS = [
   { key: 'serif',  label: '宋体', family: "'Noto Serif SC', 'Songti SC', serif" },
@@ -1118,9 +1140,9 @@ const FONTS = [
   { key: 'system-bold', label: '系统粗体', family: "-apple-system, 'Helvetica Neue', 'PingFang SC', sans-serif" },
   { key: 'mincho', label: '明朝体', family: "'Huiwen Mincho', 'Noto Serif SC', serif" },
 ];
-const savedFontKey = localStorage.getItem('xshan_font3');
+const savedFontKey = preference('xshan_font3');
 const legacyFontKeys = ['serif', 'system', 'mincho'];
-const legacyFontIdx = parseInt(localStorage.getItem('xshan_font2') || '0');
+const legacyFontIdx = parseInt(preference('xshan_font2') || '0');
 const initialFontKey = savedFontKey || legacyFontKeys[legacyFontIdx] || 'serif';
 let fontIdx = Math.max(0, FONTS.findIndex(font => font.key === initialFontKey));
 
@@ -1152,8 +1174,8 @@ const THEMES = {
     line: 'rgba(207,117,128,0.12)',
   },
 };
-let themeKey = localStorage.getItem('xshan_theme') || 'red';
-if (!THEMES[themeKey]) themeKey = 'red';
+let themeKey = preference('xshan_theme') || 'red';
+if (!Object.hasOwn(THEMES,themeKey)) themeKey = 'red';
 
 function renderFontPicker() {
   fontDropdown.innerHTML = FONTS.map((f, i) =>
@@ -1164,7 +1186,6 @@ function renderFontPicker() {
 function applyFont() {
   document.documentElement.style.setProperty('--font-current', FONTS[fontIdx].family);
   document.documentElement.setAttribute('data-font', FONTS[fontIdx].key);
-  localStorage.setItem('xshan_font3', FONTS[fontIdx].key);
   renderFontPicker();
 }
 
@@ -1182,7 +1203,6 @@ function applyTheme() {
   root.style.setProperty('--accent-mid', theme.mid);
   root.style.setProperty('--accent-line', theme.line);
   root.setAttribute('data-theme', themeKey);
-  localStorage.setItem('xshan_theme', themeKey);
   renderThemePicker();
 }
 
@@ -1199,6 +1219,7 @@ fontDropdown.addEventListener('click', (e) => {
   if (!btn) return;
   fontIdx = parseInt(btn.dataset.idx);
   applyFont();
+  savePreference('xshan_font3', FONTS[fontIdx].key);
   fontDropdown.classList.remove('show');
   fontBtn.classList.remove('open');
 });
@@ -1215,6 +1236,7 @@ themeDropdown.addEventListener('click', (e) => {
   if (!btn) return;
   themeKey = btn.dataset.theme;
   applyTheme();
+  savePreference('xshan_theme', themeKey);
   themeDropdown.classList.remove('show');
   themeBtn.classList.remove('open');
 });
@@ -1246,14 +1268,6 @@ function showToast(emoji, text, duration) {
 // =========================================================
 // ===== JOURNAL MODE (preserved from user's version) ======
 // =========================================================
-function getEntries() {
-  try { return JSON.parse(localStorage.getItem('xshan_journal') || '[]'); }
-  catch { return []; }
-}
-function saveEntries(entries) {
-  localStorage.setItem('xshan_journal', JSON.stringify(entries));
-}
-
 const memoryEntrance = document.getElementById('memoryEntrance');
 const memoryMeta = document.getElementById('memoryMeta');
 const memoryOverlay = document.getElementById('memoryOverlay');
@@ -1419,7 +1433,8 @@ let selecting = false;
 let visibleIndices = [];
 let groups = new Map();
 let snapshot = [];
-let snapshotRaw;
+let loaded;
+let paused = false;
 let openThreadId = '';
 let hideThreadTags = false;
 function uuid() {
@@ -1431,7 +1446,15 @@ function uuid() {
 }
 const tagsOf = e => [...new Set(Array.isArray(e.tags) ? e.tags.filter(t => typeof t === 'string' && t.trim()) : [])];
 const parseTags = s => [...new Set(s.split(/[,，、\n]+/).map(t => t.trim().replace(/^#+/, '').trim()).filter(Boolean))];
-const threadOf = e => e.threadId || e.threadID || '';
+const threadFields = ['threadId','threadID','thoughtThreadID','thoughtThreadId'];
+const threadOf = e => e.threadId || e.threadID || e.thoughtThreadID || e.thoughtThreadId || '';
+const starOf = e => e.starred ?? e.isStarred ?? false;
+function transferRow(e) {
+  const row = {...e};
+  if (threadOf(e)) row.threadId = row.thoughtThreadID = threadOf(e);
+  if (e.starred != null || e.isStarred != null) row.starred = row.isStarred = starOf(e);
+  return row;
+}
 const fullStamp = ts => {
   const d = new Date(ts);
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' +
@@ -1456,29 +1479,118 @@ function tagCounts(rows) {
   return [...counts].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh'));
 }
 
+// Validate both existing storage and incoming files before any write.
+// All timestamps used by the web timeline are milliseconds.
+function invalidData() { throw Error('记录格式或字段有误，未写入任何数据。'); }
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const validTime = n => Number.isFinite(n) && Number.isFinite(new Date(n).getTime());
+function readRow(row) {
+  if (!isObject(row) || typeof row.content !== 'string') invalidData();
+  const time = row.timestamp ?? row.timestampMilliseconds;
+  if (!validTime(time) || (row.timestampMilliseconds != null && row.timestampMilliseconds !== time) ||
+      (row.editedAt != null && !validTime(row.editedAt) &&
+        !(typeof row.editedAt === 'string' && Number.isFinite(Date.parse(row.editedAt)))) ||
+      [row.id, row.mood, ...threadFields.map(k => row[k])].some(v => v != null && typeof v !== 'string') ||
+      [row.starred,row.isStarred].some(v => v != null && typeof v !== 'boolean') ||
+      (row.starred != null && row.isStarred != null && row.starred !== row.isStarred) ||
+      threadFields.some(k => row[k] && row[k] !== threadOf(row)) ||
+      (row.tags != null && (!Array.isArray(row.tags) || row.tags.some(t => typeof t !== 'string')))) invalidData();
+  return row.timestamp === time ? row : {...row, timestamp:time};
+}
+function readDay(day) {
+  if (!isObject(day) || typeof day.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.date) ||
+      !Number.isFinite(Date.parse(day.date)) || new Date(day.date).toISOString().slice(0,10) !== day.date ||
+      !Array.isArray(day.items) || day.items.some(i => !isObject(i) || typeof i.text !== 'string' ||
+        (i.done != null && typeof i.done !== 'boolean'))) invalidData();
+  return day;
+}
+const stores = [
+  {key:'xshan_journal', button:'rawJournal', label:'碎碎念', read:rows => rows.map(readRow)},
+  {key:'xshan_daily', button:'rawDaily', label:'旧版记录', read:days => days.map(readDay)},
+  {key:'xshan_journal_meta', empty:{}, button:'rawMeta', label:'备份附加字段', read:meta => {
+    if (!isObject(meta) || 'journal' in meta || 'daily' in meta) invalidData();
+    return meta;
+  }}
+];
+function pauseWrites(message, raw) {
+  paused = true;
+  byId('recoveryTitle').textContent = message;
+  byId('recovery').hidden = false;
+  for (const id of ['saveBtn','importBtn','exportJsonBtn','exportMdBtn']) byId(id).disabled = true;
+  stores.forEach(({key,button}, i) => {
+    const source = raw[i];
+    byId(button).hidden = source == null;
+    byId(button).onclick = () => {
+      if (source != null) exportFile(source, key + '-' + dateStr() + '.txt', 'text/plain;charset=utf-8');
+    };
+  });
+  if (panel.open || threadView.open) alert(message + ' 请先复制未保存的文字，再关闭弹窗查看恢复提示。');
+  byId('recovery').scrollIntoView({block:'center'});
+  return null;
+}
 function readSnapshot() {
-  const raw = localStorage.getItem('xshan_journal');
-  if (raw !== snapshotRaw) {
-    const rows = JSON.parse(raw ?? '[]');
-    if (!Array.isArray(rows)) throw Error('无法读取现有记录');
-    snapshotRaw = raw;
-    snapshot = rows;
-    groups = threadIndex(rows);
-    picked.clear();
+  if (paused) return null;
+  const raw = [];
+  try {
+    for (const store of stores) raw.push(localStorage.getItem(store.key));
+  } catch { return pauseWrites('无法访问浏览器存储，请检查网站权限。', raw); }
+  if (loaded && raw.every((value,i) => value === loaded.raw[i])) return snapshot;
+  const values = [];
+  for (const [i,store] of stores.entries()) {
+    try {
+      values.push(store.read(raw[i] === null ? (store.empty ?? []) : JSON.parse(raw[i])));
+    } catch { return pauseWrites(store.label + '无法读取，原件仍保留在浏览器中。', raw); }
   }
+  if (loaded) return pauseWrites('其他窗口改过记录，请重新读取后再操作。', raw);
+  loaded = {raw, daily:values[1], meta:values[2]};
+  snapshot = values[0];
+  groups = threadIndex(snapshot);
+  picked.clear();
   return snapshot;
 }
-
+byId('retryStorage').onclick = () => {
+  if (panel.open || threadView.open) return;
+  paused = false;
+  loaded = null;
+  if (!readSnapshot()) return;
+  for (const id of ['saveBtn','importBtn','exportJsonBtn','exportMdBtn']) byId(id).disabled = false;
+  byId('recovery').hidden = true;
+  selecting = false;
+  renderJournal();
+};
 function isCurrent() {
-  if (localStorage.getItem('xshan_journal') === snapshotRaw) return true;
-  alert('另一个窗口已经改过记录。请先复制未保存的文字，再刷新页面。');
-  return false;
+  return !!readSnapshot();
+}
+// Web Storage has no multi-key transaction. Undo only writes still owned by this attempt.
+function persist(changes) {
+  if (!isCurrent()) return false;
+  const written = [];
+  try {
+    for (const [index,value] of changes) {
+      const key = stores[index].key;
+      const before = loaded.raw[index];
+      const after = JSON.stringify(value);
+      if (localStorage.getItem(key) !== before) throw Error();
+      localStorage.setItem(key, after);
+      written.push({key,before,after});
+    }
+  } catch {
+    for (const {key,before,after} of written.reverse()) {
+      try {
+        if (localStorage.getItem(key) !== after) continue;
+        if (before === null) localStorage.removeItem(key);
+        else localStorage.setItem(key,before);
+      } catch { /* Recheck all keys below, including partial restores. */ }
+    }
+    if (isCurrent()) alert('保存失败，原记录未改动。请检查浏览器的可用空间。');
+    return false;
+  }
+  loaded = null;
+  return true;
 }
 
 function commitRows(rows, beforeRender) {
-  if (!isCurrent()) return false;
-  try { saveEntries(rows); }
-  catch { alert('保存失败，请检查浏览器的可用空间。原记录未改动。'); return false; }
+  if (!persist([[0,rows]])) return false;
   selecting = false;
   picked.clear();
   beforeRender?.();
@@ -1493,8 +1605,7 @@ function changeRows(indices, update) {
 }
 
 function clearThread(e) {
-  delete e.threadId;
-  delete e.threadID;
+  for (const field of threadFields) delete e[field];
   return e;
 }
 
@@ -1589,7 +1700,7 @@ function addTags(indices) {
 function editEntry(i) {
   const e = snapshot[i];
   const oldY = window.scrollY;
-  let mood = e.mood === '💭' ? null : e.mood || null;
+  let mood = e.mood;
   openPanel('编辑碎碎念', `<form id="editForm">
     <small>${fullStamp(e.timestamp)}</small>
     <textarea id="editBody" rows="6" aria-label="编辑正文" required>${escapeHTML(e.content)}</textarea>
@@ -1606,12 +1717,14 @@ function editEntry(i) {
     choices.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.choice === mood)));
   });
   wireTags();
+  const initialTags = byId('tagEdit').value;
   byId('editForm').onsubmit = ev => {
     ev.preventDefault();
     const content = byId('editBody').value;
     if (!content.trim()) return byId('editBody').focus();
-    const tags = parseTags(byId('tagEdit').value);
-    if (!changeRows([i], row => ({...row, content, mood, tags, editedAt:Date.now()}))) return;
+    const tagText = byId('tagEdit').value;
+    const patch = tagText === initialTags ? {} : {tags:parseTags(tagText)};
+    if (!changeRows([i], row => ({...row, content, mood, ...patch, editedAt:Date.now()}))) return;
     panel.close();
     if (threadView.open) drawThread();
     else restoreScrollAfterEdit(oldY);
@@ -1745,7 +1858,7 @@ function markdownRows(rows) {
   return rows.map(e => {
     const key = threadOf(e);
     if (key && !names.has(key)) names.set(key,names.size+1);
-    const meta = [e.mood === '💭' ? '' : e.mood, e.starred ? '★' : '',
+    const meta = [e.mood === '💭' ? '' : e.mood, starOf(e) ? '★' : '',
       key && '念头串 ' + names.get(key), ...tagsOf(e).map(t => '#' + t)].filter(Boolean);
     return '## ' + fullStamp(e.timestamp) + (meta.length ? ' · ' + meta.join(' · ') : '') + '\n\n' + e.content;
   }).join('\n\n---\n\n');
@@ -1756,7 +1869,7 @@ function exportSelection(indices, name) {
   openPanel('导出' + name, `<p class="muted">仅包含这 ${rows.length} 条，按记录时间从早到晚排列。JSON 保留原始字段，适合备份。</p>
     <div class="action-row"><button id="copyTimed">复制带时间的文字</button>
     <button id="subsetMD">Markdown</button><button class="solid" id="subsetJSON">JSON</button></div>`);
-  byId('subsetJSON').onclick = () => exportFile(JSON.stringify({journal:rows},null,2),base+'.json','application/json');
+  byId('subsetJSON').onclick = () => exportFile(JSON.stringify({journal:rows.map(transferRow)},null,2),base+'.json','application/json');
   byId('subsetMD').onclick = () => exportFile('# ' + name + '\n\n' + markdownRows(rows),base+'.md','text/markdown');
   byId('copyTimed').onclick = async () => {
     const text = readableRows(rows);
@@ -1807,7 +1920,7 @@ function filterRows(rows) {
   const items = [];
   rows.forEach((entry,i) => {
     if (!filtering && entryMonthKey(entry.timestamp) !== selectedMonth) return;
-    if (starOnly && !entry.starred) return;
+    if (starOnly && !starOf(entry)) return;
     const tags = tagsOf(entry);
     if (selectedTags.size && !tags.some(t => selectedTags.has(t))) return;
     if (q && !entry.content.toLowerCase().includes(q) &&
@@ -1830,7 +1943,7 @@ byId('activeTags').onclick = ev => {
 
 function entryHTML(entry, i, fi, animate) {
   const { date, time, dateKey } = fmtDate(entry.timestamp);
-  const escaped = entry.content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const escaped = escapeHTML(entry.content);
   const editedLabel = entry.editedAt
     ? `<span class="e-edited" id="edited-${i}" style="display:none">编辑于 ${fmtEditedAt(entry.editedAt)}</span>`
     : '';
@@ -1844,7 +1957,7 @@ function entryHTML(entry, i, fi, animate) {
     : '';
   const anim = animate ? `style="animation: slideIn 0.4s ease-out ${Math.min(0.08*fi, 0.6)}s both"` : '';
   return `
-    <div class="entry ${entry.starred ? 'starred' : ''}" id="entry-${i}" ${anim}>
+    <div class="entry ${starOf(entry) ? 'starred' : ''}" id="entry-${i}" ${anim}>
       <div class="entry-head">
         <span class="e-time" data-i="${i}" title="点击查看编辑时间">${isToday ? date + ' ' : ''}<span class="e-clock">${time}${threadLink}</span></span>
         ${moodDisplay}
@@ -1852,7 +1965,7 @@ function entryHTML(entry, i, fi, animate) {
       </div>
       <p id="text-${i}">${escaped}</p>
       ${entryTools(entry,i)}
-      <button class="star-btn" data-i="${i}">${entry.starred ? '★' : '☆'}</button>
+      <button class="star-btn" data-i="${i}">${starOf(entry) ? '★' : '☆'}</button>
       <button class="edit-btn" data-i="${i}">编辑</button>
       <button class="del" data-i="${i}">删除</button>
     </div>`;
@@ -1877,6 +1990,7 @@ function renderJournal(keepScroll) {
   const tabsEl = document.getElementById('month-tabs');
   const scrollY = keepScroll ? window.scrollY : 0;
   const allEntries = readSnapshot();
+  if (!allEntries) return;
   renderMemoryEntrance(allEntries);
   const monthSet = new Set(allEntries.map(e => entryMonthKey(e.timestamp)));
   monthSet.add(curMonthKey());
@@ -1989,7 +2103,7 @@ function syncTimelineContinuity(el) {
 function bindJournalEvents(el) {
   syncTimelineContinuity(el);
   el.querySelectorAll('.star-btn').forEach(btn => {
-    btn.onclick = () => changeRows([Number(btn.dataset.i)], e => ({...e, starred:!e.starred}));
+    btn.onclick = () => changeRows([Number(btn.dataset.i)], e => ({...e, starred:!starOf(e), isStarred:!starOf(e)}));
   });
   el.querySelectorAll('.del').forEach(btn => {
     btn.onclick = () => removeEntry(Number(btn.dataset.i));
@@ -2129,13 +2243,6 @@ renderJournal();
 
 // =========================================================
 // Retain legacy daily data only for backup and restore.
-function getDailyLogs() {
-  try { return JSON.parse(localStorage.getItem('xshan_daily') || '[]'); }
-  catch { return []; }
-}
-function saveDailyLogs(logs) {
-  localStorage.setItem('xshan_daily', JSON.stringify(logs));
-}
 function fmtDailyDate(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
   const wd = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
@@ -2157,16 +2264,15 @@ function dateStr() {
 }
 
 document.getElementById('exportJsonBtn').addEventListener('click', () => {
-  const data = {
-    journal: getEntries(),
-    daily: getDailyLogs(),
-  };
+  if (!isCurrent()) return;
+  const data = {...loaded.meta, journal:snapshot.map(transferRow), daily:loaded.daily};
   exportFile(JSON.stringify(data, null, 2), `小山-${dateStr()}.json`, 'application/json');
 });
 
 document.getElementById('exportMdBtn').addEventListener('click', () => {
-  const entries = getEntries();
-  const logs = getDailyLogs();
+  if (!isCurrent()) return;
+  const entries = snapshot;
+  const logs = loaded.daily;
   let md = '# 碎碎念\n\n' + markdownRows(entries) + '\n';
   if (logs.length) md += '\n# 每日记录\n\n';
   logs.forEach(day => {
@@ -2182,49 +2288,56 @@ document.getElementById('exportMdBtn').addEventListener('click', () => {
 document.getElementById('importBtn').addEventListener('click', () => {
   document.getElementById('importFile').click();
 });
-// Compatible with legacy arrays and { journal, daily }. Preview before writing.
-// Stable IDs take precedence. For old backups require both timestamp and text.
-function planImport(input, current, daily) {
+// A different key order is common after passing through a native encoder.
+function sameJSON(a,b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(k => Object.hasOwn(b,k) && sameJSON(a[k],b[k]));
+}
+function comparable(row) {
+  const copy = {...row};
+  for (const key of [...threadFields,'isStarred','timestampMilliseconds']) delete copy[key];
+  return {...copy,threadId:threadOf(row),starred:starOf(row)};
+}
+function planImport(input, current, daily, currentMeta = {}) {
   const data = Array.isArray(input) ? {journal:input} : input;
-  if (!data || (!Array.isArray(data.journal) && !Array.isArray(data.daily)) ||
-      ('journal' in data && !Array.isArray(data.journal)) ||
-      ('daily' in data && !Array.isArray(data.daily))) throw Error('文件格式不支持');
-  const rows = current.slice(), days = daily.slice();
-  const ids = new Map(), times = new Map();
+  if (!isObject(data) || (!('journal' in data) && !('daily' in data))) invalidData();
+  const {journal = [], daily:incomingDays = [], ...extra} = data;
+  if (!Array.isArray(journal) || !Array.isArray(incomingDays)) invalidData();
+  const rows = current.slice(), days = daily.slice(), meta = {...currentMeta};
+  let duplicates = 0, conflicts = 0, addedMeta = 0;
+  for (const key of Object.keys(extra)) {
+    if (!Object.hasOwn(meta,key)) {
+      Object.defineProperty(meta,key,{value:extra[key],enumerable:true});
+      addedMeta++;
+    } else if (!sameJSON(meta[key],extra[key])) conflicts++;
+  }
+  const ids = new Map(), legacy = new Map(), all = new Map();
+  const fallback = row => JSON.stringify([row.timestamp,row.content]);
   function remember(row) {
     if (row.id) ids.set(row.id,row);
-    if (!times.has(row.timestamp)) times.set(row.timestamp, new Map());
-    times.get(row.timestamp).set(row.content,row);
+    else legacy.set(fallback(row),row);
+    all.set(fallback(row),row);
   }
   current.forEach(remember);
-  let duplicates = 0, conflicts = 0;
-  const bad = new Error('文件里有无法识别的记录，未写入任何数据。');
-  for (const row of data.journal || []) {
-    if (!row || typeof row.content !== 'string' || !Number.isFinite(row.timestamp) ||
-        !Number.isFinite(new Date(row.timestamp).getTime()) ||
-        [row.id,row.threadId,row.threadID,row.mood].some(v => v != null && typeof v !== 'string') ||
-        (row.tags != null && (!Array.isArray(row.tags) || row.tags.some(t => typeof t !== 'string')))) throw bad;
-    const byTime = times.get(row.timestamp);
-    const match = ids.get(row.id) || byTime?.get(row.content);
+  for (const item of journal) {
+    const row = readRow(item);
+    // Different stable IDs are distinct even with identical text and time.
+    const match = row.id ? ids.get(row.id) || legacy.get(fallback(row)) : all.get(fallback(row));
     if (match) {
-      if (match.content !== row.content || match.timestamp !== row.timestamp ||
-          JSON.stringify(tagsOf(match)) !== JSON.stringify(tagsOf(row)) ||
-          threadOf(match) !== threadOf(row) || !!match.starred !== !!row.starred ||
-          (match.id && row.id && match.id !== row.id) ||
-          (match.mood || '') !== (row.mood || '')) conflicts++;
-      else duplicates++;
+      if (sameJSON(comparable(match),comparable(row))) duplicates++;
+      else conflicts++;
       continue;
     }
-    if (byTime && (!row.id || [...byTime.values()].some(e => !e.id))) { conflicts++; continue; }
     remember(row);
     rows.push(row);
   }
   const dates = new Map(days.map(day => [day.date,day]));
-  for (const day of data.daily || []) {
-    if (!day || typeof day.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.date) ||
-        !Array.isArray(day.items) || day.items.some(i => !i || typeof i.text !== 'string')) throw bad;
+  for (const item of incomingDays) {
+    const day = readDay(item);
     if (dates.has(day.date)) {
-      if (JSON.stringify(dates.get(day.date).items) === JSON.stringify(day.items)) duplicates++;
+      if (sameJSON(dates.get(day.date),day)) duplicates++;
       else conflicts++;
       continue;
     }
@@ -2233,40 +2346,39 @@ function planImport(input, current, daily) {
   }
   rows.sort((a,b) => b.timestamp - a.timestamp);
   days.sort((a,b) => b.date.localeCompare(a.date));
-  return {rows,days,duplicates,conflicts,added:rows.length-current.length,addedDaily:days.length-daily.length};
+  return {rows,days,meta,duplicates,conflicts,addedMeta,added:rows.length-current.length,addedDaily:days.length-daily.length};
 }
 
 byId('importFile').addEventListener('change', async ev => {
   const file = ev.target.files[0];
   ev.target.value = '';
+  return previewImport(file);
+});
+async function previewImport(file) {
   if (!file || !isCurrent()) return;
   try {
     const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/,''));
-    const dailyBefore = localStorage.getItem('xshan_daily');
-    const base = snapshotRaw;
-    const plan = planImport(parsed,snapshot,JSON.parse(dailyBefore ?? '[]'));
+    if (!isCurrent()) return;
+    const base = loaded;
+    const plan = planImport(parsed,snapshot,base.daily,base.meta);
     const total = plan.added + plan.addedDaily;
+    const changes = [];
+    if (plan.added) changes.push([0,plan.rows]);
+    if (plan.addedDaily) changes.push([1,plan.days]);
+    if (plan.addedMeta) changes.push([2,plan.meta]);
     openPanel('导入预览', `<p>新增碎碎念 ${plan.added} 条${plan.addedDaily ? ' · 另存旧版记录 ' + plan.addedDaily + ' 天' : ''}</p>
-      <p class="muted">跳过重复 ${plan.duplicates} 条，保留本地版本 ${plan.conflicts} 条。不会覆盖已有记录。</p>
-      ${plan.conflicts ? '<p class="muted">部分记录的内容、标签或关联不同。请保留原备份，冲突项不会合并。</p>' : ''}
-      <div class="action-row"><button id="skipImport">${total?'取消':'完成'}</button>
-      ${total?'<button id="confirmImport" class="solid">确认导入</button>':''}</div>`);
+      ${plan.addedMeta ? '<p>保留备份附加字段 ' + plan.addedMeta + ' 项</p>' : ''}
+      <p class="muted">跳过重复 ${plan.duplicates} 条，冲突 ${plan.conflicts} 项。保留已有版本。</p>
+      ${plan.conflicts ? '<p class="muted">记录或附加字段有差异，冲突项不会合并。请保留原备份。</p>' : ''}
+      <div class="action-row"><button id="skipImport">${changes.length?'取消':'完成'}</button>
+      ${changes.length?'<button id="confirmImport" class="solid">确认导入</button>':''}</div>`);
     byId('skipImport').onclick = () => panel.close();
-    if (!total) return;
+    if (!changes.length) return;
     byId('confirmImport').onclick = () => {
-      if (base !== localStorage.getItem('xshan_journal') || dailyBefore !== localStorage.getItem('xshan_daily')) {
-        panel.close();
-        return alert('记录已经变化，请刷新后重新导入。');
-      }
-      try {
-        if (plan.added) saveEntries(plan.rows);
-        if (plan.addedDaily) saveDailyLogs(plan.days);
-      } catch {
-        if (plan.added) {
-          if (base === null) localStorage.removeItem('xshan_journal');
-          else localStorage.setItem('xshan_journal', base);
-        }
-        return alert('导入失败，请检查浏览器可用空间。');
+      if (base !== loaded) return alert('记录已经变化，请重新导入。');
+      if (!persist(changes)) {
+        if (paused) panel.close();
+        return;
       }
       panel.close();
       selecting = false;
@@ -2276,12 +2388,12 @@ byId('importFile').addEventListener('change', async ev => {
         clearFilters();
       }
       renderJournal();
-      showToast('✓', '导入了 ' + total + ' 条',1800);
+      showToast('✓', total ? '导入了 ' + total + ' 条' : '附加字段已保存',1800);
     };
   } catch (err) {
     alert(err instanceof SyntaxError ? '请选择有效的 JSON 备份文件。' : err.message);
   }
-});
+}
 
 // ===== Scroll shortcuts =====
 const scrollTopBtn = document.getElementById('scrollTopBtn');
