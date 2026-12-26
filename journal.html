@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="碎碎念">
   <meta name="theme-color" content="#f6f2ec">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
   <style>
     @font-face {
@@ -405,40 +405,7 @@
     .entry:hover .edit-btn { opacity: 1; }
     .entry .del:hover { color: rgba(180,80,80,0.6); }
     .entry .edit-btn:hover { color: rgba(90,74,56,0.6); }
-    .entry.editing .edit-btn { opacity: 1; color: rgba(90,74,56,0.5); }
-    .entry-edit-area {
-      width: 100%;
-      font-family: var(--font-current);
-      font-size: 16px;
-      font-weight: 300;
-      color: var(--text-body);
-      background: transparent;
-      border: none;
-      padding: 0;
-      outline: none;
-      resize: none;
-      line-height: 1.9;
-    }
-    .edit-moods { margin-top: 10px; }
-    .edit-actions { display: flex; gap: 8px; margin-top: 8px; }
-    .edit-save, .edit-cancel {
-      font-family: var(--font-current);
-      font-size: 11px;
-      padding: 4px 14px;
-      border-radius: 12px;
-      border: none;
-      cursor: pointer;
-      transition: all 0.2s;
-      touch-action: manipulation;
-    }
-    .edit-save { background: var(--accent); color: #f6f2ec; }
-    .edit-cancel { background: rgba(139,115,85,0.1); color: rgba(90,74,56,0.6); }
-    .e-edited {
-      font-family: var(--font-accent);
-      font-size: 11px;
-      color: rgba(139,115,85,0.35);
-      font-style: italic;
-    }
+    .e-edited { font-size: 12px; color: var(--text-secondary); }
     .entry .star-btn {
       position: absolute;
       top: 0; right: 72px;
@@ -873,15 +840,15 @@
 
     /* ===== Font specific ===== */
     html[data-font="serif"] .entry p,
-    html[data-font="serif"] .entry-edit-area { color: rgba(42,37,32,0.93); font-weight: 400; }
+    html[data-font="serif"] #editBody { color: rgba(42,37,32,0.93); font-weight: 400; }
     html[data-font="system"] .entry p { font-size: 14.5px; color: rgba(42,37,32,0.95); font-weight: 400; }
-    html[data-font="system"] .entry-edit-area,
+    html[data-font="system"] #editBody,
     html[data-font="system"] textarea { color: rgba(42,37,32,0.95); font-weight: 400; }
 
     html[data-font="system-bold"] body { font-weight: 600; }
     html[data-font="system-bold"] textarea,
     html[data-font="system-bold"] .entry p,
-    html[data-font="system-bold"] .entry-edit-area,
+    html[data-font="system-bold"] #editBody,
     html[data-font="system-bold"] #searchInput,
     html[data-font="system-bold"] .memory-card p {
       color: rgba(42,37,32,0.95);
@@ -892,7 +859,7 @@
     /* Match the heavier system-text feel on desktop without changing touch devices. */
     @media (hover: hover) and (pointer: fine) {
       html[data-font="system"] .entry p,
-      html[data-font="system"] .entry-edit-area,
+      html[data-font="system"] #editBody,
       html[data-font="system"] textarea {
         font-weight: 400;
         -webkit-text-stroke: 0.1px currentColor;
@@ -903,7 +870,7 @@
     @media (min-width: 768px) and (max-width: 1366px) and (pointer: coarse) {
       .entry p { font-size: 17.5px; }
       textarea,
-      .entry-edit-area { font-size: 17px; }
+      #editBody { font-size: 17px; }
       html[data-font="system"] .entry p { font-size: 16.5px; }
     }
 
@@ -1029,6 +996,127 @@
       .memory-overlay { align-items: center; }
     }
 
+    header { position: relative; z-index: 12; }
+    .theme-dropdown { align-items: center; }
+    .theme-dropdown .quiet { font-size: 12px; min-height: 26px; padding: 3px 6px; }
+    .entry-head .e-time, .date-sep, .data-btn, footer p { color: var(--text-secondary); }
+    .data-actions { flex-wrap: wrap; }
+    .data-btn { min-height: 34px; }
+    .font-dropdown { max-width: calc(100vw - 108px); flex-wrap: wrap; }
+    html[data-night] {
+      color-scheme: dark;
+      --bg: #232222;
+      --text-primary: #eee7dd;
+      --text-body: #e7ded4;
+      --text-secondary: #b6aca2;
+      --text-faint: #9f958e;
+      --card-bg: #302e2d;
+      --check-color: #acceac;
+    }
+    html[data-night] :is(.month-tab, .memory-card, .scroll-jump-btn, .font-dropdown,
+      .theme-dropdown, .memory-sheet, .toast) { background: var(--card-bg); }
+    html[data-night] :is(.font-option, .toast .t-text, .log-text, .day-label, .mood-btn,
+      .log-item .log-del, .save-btn, .search-clear) { color: var(--text-secondary); }
+    html[data-night] :is(.font-option.active, .mood-btn.sel, .month-tab.selected) { color: var(--accent); }
+    html[data-night][data-font] :is(.entry p, textarea, #editBody) { color: var(--text-body); }
+    html[data-night] :is(.save-btn.ready, .sheet .solid, #selection .solid) { color: var(--bg); }
+    html[data-night] :is(.month-tab:not(.selected), .data-btn, .mood-btn:not(.sel), .theme-picker-btn, .font-picker-btn) { border-color: #494440; }
+    html[data-night] .memory-overlay { background: #0008; }
+    /* The journal keeps its paper timeline. Tools sit outside the writing area. */
+    .quiet, .tag-link, .thread-link, .sheet button, #selection button {
+      font: inherit; font-size: 13px; color: var(--text-body); cursor: pointer;
+      background: transparent; border: 0; border-radius: 10px;
+      min-height: 34px; padding: 4px 9px; touch-action: manipulation;
+    }
+    .quiet:hover, .sheet button:hover, #selection button:hover,
+    .tag-link:hover, .quiet.active { color: var(--accent); background: var(--accent-soft); }
+    .quiet:focus-visible, .sheet :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .filter-btns { align-items: center; gap: 6px; }
+    .filter-toggle { color: var(--text-secondary); width: 34px; height: 34px; }
+    #rangeInfo { margin-right: auto; font-size: 12px; color: var(--text-secondary); }
+    .tags-field, .sheet input {
+      display: block; border: none; width: 100%; padding: 6px 2px;
+      background: transparent; font: inherit; font-size: 16px; color: var(--text-primary);
+    }
+    .tags-field { border-top: 1px solid var(--accent-line); color: var(--accent); }
+    .tags-field::placeholder { font-size: 13px; color: var(--text-secondary); }
+    .tags-field:focus { outline: 0; border-color: var(--accent-mid); }
+    .entry .tag-link, .thread-link { color: var(--accent); padding: 2px 6px; min-height: 29px; }
+    .thread-link { background: var(--accent-line); padding: 2px 10px; }
+    .meta-row, .tag-list, .thread-tools, .action-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .meta-row:not(:empty) { margin: 5px 0 0 -5px; }
+    .entry-head { flex-wrap: wrap; padding-right: 115px; min-height: 23px; }
+    .entry-head .e-edited { flex-basis: 100%; }
+    .entry .star-btn, .entry .del, .entry .edit-btn { color: var(--text-secondary); top: -6px; min-height: 34px; min-width: 36px; }
+    .entry:focus-within button { opacity: 1; }
+    .entry .star-btn { font-size: 17px; }
+    .entry p, .tag-link, .sheet, .sheet button { overflow-wrap: anywhere; }
+    @media (hover: none) {
+      .entry .star-btn, .entry .del, .entry .edit-btn { opacity: 1; }
+    }
+    #selection:not([hidden]) {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 12px;
+      position: sticky; top: 0; z-index: 6; padding: 7px 0;
+      background: var(--bg); border-block: 1px solid var(--accent-line);
+    }
+    #selection span { margin-right: auto; color: var(--accent); }
+    #selection button { padding-inline: 7px; }
+    #selection button:disabled { opacity: .4; cursor: default; }
+    .choosing .entry { cursor: pointer; }
+    .choosing .entry::before, .choosing .entry .star-btn,
+    .choosing .entry .del, .choosing .entry .edit-btn { display: none; }
+    .choosing .entry-head { padding-right: 0; }
+    .pick-entry { position: absolute; top: 0; left: 6px; width: 21px; height: 21px; z-index: 1; accent-color: var(--accent); cursor: pointer; }
+    .choosing .entry:has(:checked) p { color: var(--accent); }
+    .sheet {
+      position: fixed; margin: auto; width: min(558px, 95vw); max-height: 88vh; max-height: 88dvh;
+      padding: 20px 22px; color: var(--text-primary); background: var(--bg); border: 0;
+      border-radius: 22px; box-shadow: 0 15px 70px #21160824; overflow: hidden;
+    }
+    .sheet[open] { display: flex; flex-direction: column; }
+    .sheet::backdrop { background: rgba(36,28,24,.32); }
+    body:has(dialog[open]) { overflow: hidden; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+    .sheet-head h2 { font-weight: 600; font-size: 19px; letter-spacing: .06em; }
+    .sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 12px 3px; }
+    .sheet .solid, #selection .solid { background: var(--accent); color: white; padding: 6px 16px; }
+    .sheet .muted, .sheet small { color: var(--text-secondary); font-size: 13px; line-height: 1.8; }
+    .sheet .tag-list { margin: 10px 0; }
+    .sheet button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+    .sheet label { display: block; margin: 12px 0; font-size: 13px; }
+    .sheet input, .sheet textarea { margin: 6px 0; background: var(--card-bg); padding: 11px; border-radius: 10px; }
+    .sheet textarea { resize: vertical; max-height: 43vh; overflow-y: auto; }
+    .sheet .action-row { margin-top: 14px; justify-content: flex-end; }
+    .thread-tools { padding: 5px 0 10px; border-bottom: 1px solid var(--accent-line); }
+    .thread-tools button { padding-inline: 6px; }
+    #threadList article { position: relative; padding: 10px 0 18px 18px; border-left: 1px solid var(--accent-mid); margin-left: 6px; }
+    #threadList article::before { content: ''; position: absolute; left: -4px; top: 25px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    #threadList p { white-space: pre-wrap; line-height: 1.9; color: var(--text-body); margin: 4px 0; }
+    .thread-date { display: flex; align-items: center; flex-wrap: wrap; }
+    .thread-date time { color: var(--accent); margin-right: auto; font-size: 13px; }
+    #continueThread { display: flex; align-items: flex-end; gap: 8px; padding: 6px; border: 1px solid var(--accent-mid); border-radius: 18px; }
+    #continueThread:focus-within { border-color: var(--accent); }
+    #threadText { margin: 0; padding: 4px 9px; min-height: 38px; max-height: 20vh; resize: none; background: transparent; outline: none; }
+    #continueThread button { font: 20px var(--font-system); border-radius: 50%; min-width: 38px; height: 38px; padding: 0; }
+    .measures { display: grid; grid-template-columns: repeat(3,1fr); text-align: center; margin: 15px 0; gap: 6px; }
+    .measures b { display: block; font: 25px var(--font-accent); color: var(--accent); }
+    .stat-line { display: flex; gap: 12px; align-items: center; margin: 9px 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .stat-line i { flex: 1; background: var(--accent-line); border-radius: 4px; overflow: hidden; }
+    .stat-line i::before { display: block; content: ''; height: 7px; width: var(--w); background: var(--accent); border-radius: 4px; }
+    .stat-line span { min-width: 38px; text-align: right; }
+    .sheet h3 { font-size: 14px; margin: 19px 0 10px; }
+    @media (max-width: 480px) {
+      .sheet { padding: 16px; }
+      .container { padding-inline: 16px; }
+      .input-card { padding: 16px; margin-bottom: 17px; }
+      .toolbar { flex-wrap: wrap; gap: 8px; }
+      .moods { gap: 3px; }
+      .mood-btn { padding-inline: 7px; }
+      .filter-btns { gap: 1px; flex-wrap: wrap; }
+      .entry { padding-left: 29px; }
+      .entry-head { gap: 4px; }
+      .sheet .thread-date button { padding-inline: 5px; }
+    }
   </style>
 </head>
 <body>
@@ -1067,6 +1155,7 @@
   <div class="view-section active" id="view-journal">
     <div class="input-card">
       <textarea id="text" placeholder="此刻在想什么…"></textarea>
+      <input class="tags-field" id="newTags" aria-label="记录标签" autocomplete="off" placeholder="＃ 添加标签，用逗号分隔">
       <div class="toolbar">
         <div class="moods" id="moods">
           <button type="button" class="mood-btn" data-m="↑" aria-label="标记为好"><span class="mood-symbol">↑</span><span>好</span></button>
@@ -1080,15 +1169,26 @@
     <div class="filter-bar" id="filterBar">
       <div class="search-wrap" id="searchWrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-        <input type="text" id="searchInput" placeholder="搜索碎碎念…" autocomplete="off">
+        <input type="text" id="searchInput" placeholder="搜索正文或标签…" autocomplete="off">
         <button class="search-clear" id="searchClear">✕</button>
       </div>
       <div class="filter-btns">
+        <span id="rangeInfo"></span>
+        <button class="quiet" id="statsBtn">统计</button>
+        <button class="quiet" id="tagFilter">标签</button>
+        <button class="quiet" id="selectToggle">多选</button>
         <button class="filter-toggle" id="searchToggle" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg></button>
         <button class="filter-toggle" id="starFilter" title="只看星标">☆</button>
       </div>
     </div>
 
+    <div class="tag-list" id="activeTags"></div>
+    <div id="selection" hidden>
+      <span id="pickedCount" aria-live="polite"></span>
+      <button id="pickAll">全选当前</button><button id="addTags">加标签</button>
+      <button id="exportPicked">导出</button><button class="solid" id="join">串起来</button>
+      <button id="stopPicking" aria-label="结束多选">✕</button>
+    </div>
     <button class="memory-entrance" id="memoryEntrance" type="button" hidden aria-haspopup="dialog" aria-controls="memoryOverlay">
       <span class="memory-lead">
         <span class="memory-sparkle" aria-hidden="true"></span>
@@ -1140,7 +1240,7 @@
       <span id="footerDaily" style="opacity:0.4">一天</span>
     </div>
     <div class="line"></div>
-    <p>只有你自己能看到这些</p>
+    <p>记录保存在当前浏览器，请定期导出备份</p>
     <div class="data-actions">
       <button class="data-btn" id="exportJsonBtn">导出 JSON</button>
       <button class="data-btn" id="exportMdBtn">导出 MD</button>
@@ -1149,6 +1249,24 @@
     </div>
   </footer>
 </div>
+
+<dialog id="threadView" class="sheet" aria-labelledby="threadTitle">
+  <div class="sheet-head"><h2 id="threadTitle">念头串</h2>
+    <button class="quiet" id="closeThread">完成</button></div>
+  <div class="thread-tools">
+    <button id="threadTags">加标签</button><button id="hideTags">隐藏标签</button>
+    <button id="threadExport">导出</button><button id="splitThread">拆串</button>
+  </div>
+  <div id="threadList" class="sheet-scroll"></div>
+  <form id="continueThread">
+    <textarea rows="1" aria-label="续写这一串" placeholder="续写这一串…" id="threadText"></textarea>
+    <button class="solid" aria-label="记下续写">↑</button>
+  </form>
+</dialog>
+<dialog class="sheet" id="panel" aria-labelledby="panelTitle">
+  <div class="sheet-head"><h2 id="panelTitle"></h2><button id="closePanel" class="quiet">关闭</button></div>
+  <div id="panelBody" class="sheet-scroll"></div>
+</dialog>
 
 <script>
 // ===== Mode Toggle =====
@@ -1219,6 +1337,7 @@ const THEMES = {
   },
 };
 let themeKey = localStorage.getItem('xshan_theme') || 'red';
+let night = localStorage.getItem('xshan_night') === '1';
 if (!THEMES[themeKey]) themeKey = 'red';
 
 function renderFontPicker() {
@@ -1237,13 +1356,16 @@ function applyFont() {
 function renderThemePicker() {
   themeDropdown.innerHTML = Object.entries(THEMES).map(([key, theme]) =>
     `<button class="theme-option ${key === themeKey ? 'active' : ''}" data-theme="${key}" style="--swatch:${theme.accent}" aria-label="${theme.label}" title="${theme.label}"></button>`
-  ).join('');
+  ).join('') + '<button class="quiet" id="nightToggle">' + (night ? '日间' : '夜间') + '</button>';
 }
 
 function applyTheme() {
-  const theme = THEMES[themeKey];
+  const theme = THEMES[themeKey] || THEMES.red;
   const root = document.documentElement;
-  root.style.setProperty('--accent', theme.accent);
+  root.toggleAttribute('data-night',night);
+  const darkAccent = {red:'#e59b80', green:'#a2c6a5', pink:'#edabb6'}[themeKey] || '#e59b80';
+  root.style.setProperty('--accent', night ? darkAccent : theme.accent);
+  document.querySelector('meta[name="theme-color"]').content = night ? '#232222' : '#f6f2ec';
   root.style.setProperty('--accent-soft', theme.soft);
   root.style.setProperty('--accent-mid', theme.mid);
   root.style.setProperty('--accent-line', theme.line);
@@ -1277,9 +1399,14 @@ themeBtn.addEventListener('click', (e) => {
 });
 themeDropdown.addEventListener('click', (e) => {
   e.stopPropagation();
-  const btn = e.target.closest('.theme-option');
-  if (!btn) return;
-  themeKey = btn.dataset.theme;
+  if (e.target.closest('#nightToggle')) {
+    night = !night;
+    localStorage.setItem('xshan_night', night ? '1' : '0');
+  } else {
+    const btn = e.target.closest('.theme-option');
+    if (!btn) return;
+    themeKey = btn.dataset.theme;
+  }
   applyTheme();
   themeDropdown.classList.remove('show');
   themeBtn.classList.remove('open');
@@ -1375,7 +1502,7 @@ function memoryCardHTML(entry) {
 }
 
 function renderMemoryEntrance(entries) {
-  const isFiltering = Boolean(searchQuery || starOnly);
+  const isFiltering = Boolean(searchQuery || starOnly || selectedTags.size);
   memorySnapshot = oldThoughtsForToday(entries);
   const { previousMonthEntries, onThisDay } = memorySnapshot;
   const hasMemory = previousMonthEntries.length > 0 || Boolean(onThisDay);
@@ -1431,7 +1558,7 @@ function fmtDate(ts) {
   const d = new Date(ts);
   const wd = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
   return {
-    date: `${d.getMonth()+1}月${d.getDate()}日 · ${wd}`,
+    date: `${d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '年'}${d.getMonth()+1}月${d.getDate()}日 · ${wd}`,
     time: `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,
     dateKey: `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,
   };
@@ -1475,6 +1602,427 @@ function monthLabel(mk) {
   return `${y.toString().slice(2)}${CN_MONTHS[m-1]}月`;
 }
 
+// Journal tools share a single snapshot. Never reorder storage just to show a thread.
+const byId = id => document.getElementById(id);
+const panel = byId('panel');
+const threadView = byId('threadView');
+const picked = new Set();
+const selectedTags = new Set();
+let selecting = false;
+let visibleIndices = [];
+let groups = new Map();
+let snapshot = [];
+let snapshotRaw;
+let openThreadId = '';
+let hideThreadTags = false;
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(bytes, (n,i) => ([4,6,8,10].includes(i) ? '-' : '') + n.toString(16).padStart(2,'0')).join('');
+}
+const tagsOf = e => [...new Set(Array.isArray(e.tags) ? e.tags.filter(t => typeof t === 'string' && t.trim()) : [])];
+const parseTags = s => [...new Set(s.split(/[,，、\n]+/).map(t => t.trim().replace(/^#+/, '').trim()).filter(Boolean))];
+const threadOf = e => e.threadId || e.threadID || '';
+const fullStamp = ts => {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0') + ' ' + fmtDate(ts).time;
+};
+
+function threadIndex(rows) {
+  const map = new Map();
+  rows.forEach((e,i) => {
+    const key = threadOf(e);
+    if (!key) return;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(i);
+  });
+  for (const list of map.values()) list.sort((a,b) => rows[a].timestamp - rows[b].timestamp || b - a);
+  return map;
+}
+
+function tagCounts(rows) {
+  const counts = new Map();
+  for (const row of rows) for (const tag of tagsOf(row)) counts.set(tag, (counts.get(tag) || 0) + 1);
+  return [...counts].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh'));
+}
+
+function readSnapshot() {
+  const raw = localStorage.getItem('xshan_journal');
+  if (raw !== snapshotRaw) {
+    const rows = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(rows)) throw Error('无法读取现有记录');
+    snapshotRaw = raw;
+    snapshot = rows;
+    groups = threadIndex(rows);
+    picked.clear();
+  }
+  return snapshot;
+}
+
+function isCurrent() {
+  if (localStorage.getItem('xshan_journal') === snapshotRaw) return true;
+  alert('另一个窗口已经改过记录。请先复制未保存的文字，再刷新页面。');
+  return false;
+}
+
+function commitRows(rows, beforeRender) {
+  if (!isCurrent()) return false;
+  try { saveEntries(rows); }
+  catch { alert('保存失败，请检查浏览器的可用空间。原记录未改动。'); return false; }
+  selecting = false;
+  picked.clear();
+  beforeRender?.();
+  renderJournal(!beforeRender);
+  return true;
+}
+
+function changeRows(indices, update) {
+  const rows = snapshot.slice();
+  for (const i of indices) rows[i] = update({...rows[i]});
+  return commitRows(rows);
+}
+
+function clearThread(e) {
+  delete e.threadId;
+  delete e.threadID;
+  return e;
+}
+
+function tidyThread(rows, key) {
+  if (!key) return;
+  const rest = rows.filter(e => threadOf(e) === key);
+  if (rest.length === 1) clearThread(rest[0]);
+}
+
+function removeEntry(i) {
+  if (!confirm('删除这条碎碎念？')) return;
+  const rows = snapshot.map(e => ({...e}));
+  rows.splice(i, 1);
+  tidyThread(rows, threadOf(snapshot[i]));
+  commitRows(rows);
+}
+
+function openPanel(title, html) {
+  byId('panelTitle').textContent = title;
+  byId('panelBody').innerHTML = html;
+  if (!panel.open) panel.showModal();
+  byId('panelBody').scrollTop = 0;
+}
+byId('closePanel').onclick = () => panel.close();
+
+function tagButtons(rows, active, counts = true) {
+  return tagCounts(rows).map(([t,n]) =>
+    `<button type="button" data-tag="${escapeHTML(t)}" aria-pressed="${active.has(t)}">#${escapeHTML(t)}${counts ? ' · ' + n : ''}</button>`
+  ).join('');
+}
+
+function chooseTags() {
+  const draft = new Set(selectedTags);
+  openPanel('按标签筛选', `
+    <p class="muted">跨月查找，匹配任一选中的标签。数字为全部记录中的条数。</p>
+    <div class="tag-list">${tagButtons(snapshot,draft) || '<small>写下第一枚标签，就能在这里找到它。</small>'}</div>
+    <div class="action-row"><button id="resetTags">清空</button><button id="applyTags" class="solid">查看结果</button></div>`);
+  byId('panelBody').querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
+    const t = b.dataset.tag;
+    if (draft.has(t)) draft.delete(t); else draft.add(t);
+    b.setAttribute('aria-pressed', String(draft.has(t)));
+  });
+  byId('resetTags').onclick = () => {
+    draft.clear();
+    byId('panelBody').querySelectorAll('[data-tag]').forEach(b => b.setAttribute('aria-pressed','false'));
+  };
+  byId('applyTags').onclick = () => {
+    selectedTags.clear();
+    draft.forEach(t => selectedTags.add(t));
+    panel.close();
+    renderJournal();
+  };
+}
+byId('tagFilter').onclick = chooseTags;
+
+function tagEditor(initial) {
+  return `<label>标签（用逗号分隔）<input id="tagEdit" value="${escapeHTML(initial.join('，'))}" autocomplete="off" placeholder="添加标签"></label>
+    <div class="tag-list">${tagButtons(snapshot, new Set(initial), false)}</div>`;
+}
+function wireTags() {
+  const input = byId('tagEdit');
+  const buttons = byId('panelBody').querySelectorAll('[data-tag]');
+  input.oninput = () => {
+    const tags = new Set(parseTags(input.value));
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(tags.has(b.dataset.tag))));
+  };
+  buttons.forEach(b => b.onclick = () => {
+    const tags = new Set(parseTags(input.value));
+    const t = b.dataset.tag;
+    if (tags.has(t)) tags.delete(t); else tags.add(t);
+    input.value = [...tags].join('，');
+    input.oninput();
+  });
+}
+
+function addTags(indices) {
+  openPanel('给 ' + indices.length + ' 条记录加标签', `<form id="batchForm">
+    <p class="muted">追加到已有标签，重复的只保留一次。</p>${tagEditor([])}
+    <div class="action-row"><button class="solid">添加</button></div></form>`);
+  wireTags();
+  byId('batchForm').onsubmit = ev => {
+    ev.preventDefault();
+    const tags = parseTags(byId('tagEdit').value);
+    if (!tags.length) return byId('tagEdit').focus();
+    if (!changeRows(indices, e => ({...e, tags:[...new Set([...tagsOf(e), ...tags])]}))) return;
+    panel.close();
+    if (threadView.open) drawThread();
+    else showToast('#', '标签已添加');
+  };
+}
+
+function editEntry(i) {
+  const e = snapshot[i];
+  const oldY = window.scrollY;
+  let mood = e.mood === '💭' ? null : e.mood || null;
+  openPanel('编辑碎碎念', `<form id="editForm">
+    <small>${fullStamp(e.timestamp)}</small>
+    <textarea id="editBody" rows="6" aria-label="编辑正文" required>${escapeHTML(e.content)}</textarea>
+    <div class="moods">${['↑ 好','○ 一般','↓ 坏'].map(s =>
+      `<button type="button" data-choice="${s[0]}" aria-pressed="${mood===s[0]}">${s}</button>`).join('')}</div>
+    ${tagEditor(tagsOf(e))}
+    <div class="action-row"><button type="button" id="cancelEdit">取消</button><button class="solid">保存</button></div>
+  </form>`);
+  byId('editBody').value = e.content;
+  byId('cancelEdit').onclick = () => panel.close();
+  const choices = panel.querySelectorAll('[data-choice]');
+  choices.forEach(b => b.onclick = () => {
+    mood = mood === b.dataset.choice ? null : b.dataset.choice;
+    choices.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.choice === mood)));
+  });
+  wireTags();
+  byId('editForm').onsubmit = ev => {
+    ev.preventDefault();
+    const content = byId('editBody').value;
+    if (!content.trim()) return byId('editBody').focus();
+    const tags = parseTags(byId('tagEdit').value);
+    if (!changeRows([i], row => ({...row, content, mood, tags, editedAt:Date.now()}))) return;
+    panel.close();
+    if (threadView.open) drawThread();
+    else restoreScrollAfterEdit(oldY);
+  };
+}
+
+function renderSelection() {
+  byId('entries').classList.toggle('choosing', selecting);
+  byId('selection').hidden = !selecting;
+  byId('selectToggle').textContent = selecting ? '取消' : '多选';
+  byId('selectToggle').classList.toggle('active', selecting);
+  if (!selecting) return;
+  byId('pickedCount').textContent = '已选 ' + picked.size;
+  byId('pickAll').textContent = visibleIndices.length && visibleIndices.every(i => picked.has(i)) ? '取消当前' : '全选当前';
+  byId('pickAll').disabled = !visibleIndices.length;
+  byId('join').disabled = picked.size < 2;
+  byId('addTags').disabled = byId('exportPicked').disabled = !picked.size;
+}
+byId('selectToggle').onclick = () => {
+  selecting = !selecting;
+  picked.clear();
+  renderJournal(true);
+};
+byId('stopPicking').onclick = () => { selecting = false; picked.clear(); renderJournal(true); };
+byId('pickAll').onclick = () => {
+  const remove = visibleIndices.every(i => picked.has(i));
+  visibleIndices.forEach(i => remove ? picked.delete(i) : picked.add(i));
+  renderJournal(true);
+};
+byId('addTags').onclick = () => addTags([...picked]);
+byId('exportPicked').onclick = () => exportSelection([...picked], '选中记录');
+byId('join').onclick = () => {
+  const all = new Set(picked);
+  const existing = new Set([...picked].map(i => threadOf(snapshot[i])).filter(Boolean));
+  for (const key of existing) for (const i of groups.get(key)) all.add(i);
+  if (existing.size && !confirm('包含已成串的记录。将带上原串全部内容，共 ' + all.size + ' 条，合为一串？')) return;
+  const key = existing.values().next().value || uuid();
+  if (changeRows(all, e => ({...clearThread(e), threadId:key}))) showThread(key);
+};
+
+function entryTools(e,i) {
+  const count = groups.get(threadOf(e))?.length || 0;
+  const checkbox = selecting ? `<input type="checkbox" class="pick-entry" data-index="${i}" aria-label="选择第 ${i+1} 条" ${picked.has(i)?'checked':''}>` : '';
+  const link = count > 1 ? `<button class="thread-link" data-open="${i}">念头串 · ${count}</button>` : '';
+  const tags = tagsOf(e).map(t => `<button class="tag-link" data-filter="${escapeHTML(t)}">#${escapeHTML(t)}</button>`).join('');
+  return checkbox + '<div class="meta-row">' + link + tags + '</div>';
+}
+
+byId('entries').addEventListener('change', ev => {
+  if (!ev.target.matches('.pick-entry')) return;
+  const i = Number(ev.target.dataset.index);
+  if (ev.target.checked) picked.add(i); else picked.delete(i);
+  renderSelection();
+});
+byId('entries').addEventListener('click', ev => {
+  const button = ev.target.closest('button');
+  if (!button) return;
+  if (button.hasAttribute('data-open')) showThread(threadOf(snapshot[Number(button.dataset.open)]));
+  if (button.hasAttribute('data-filter')) {
+    selectedTags.clear();
+    selectedTags.add(button.dataset.filter);
+    renderJournal();
+    byId('filterBar').scrollIntoView({block:'start'});
+  }
+});
+
+function showThread(key) {
+  openThreadId = key;
+  hideThreadTags = false;
+  byId('threadText').value = '';
+  byId('threadText').style.height = '';
+  drawThread();
+  threadView.showModal();
+  byId('threadList').scrollTop = 0;
+}
+function drawThread() {
+  const list = byId('threadList');
+  const position = list.scrollTop;
+  const indices = groups.get(openThreadId) || [];
+  if (indices.length < 2) return threadView.close();
+  byId('threadTitle').textContent = '念头串 · ' + indices.length;
+  byId('hideTags').textContent = hideThreadTags ? '显示标签' : '隐藏标签';
+  list.innerHTML = indices.map(i => {
+    const e = snapshot[i];
+    return `<article><div class="thread-date"><time>${fullStamp(e.timestamp)}</time>
+      <button data-edit="${i}">编辑</button><button data-leave="${i}">移出</button></div>
+      <p>${escapeHTML(e.content)}</p>
+      ${hideThreadTags ? '' : '<small>' + tagsOf(e).map(t => '#' + escapeHTML(t)).join('　') + '</small>'}</article>`;
+  }).join('');
+  list.scrollTop = position;
+}
+function discardContinuation() {
+  return !byId('threadText').value.trim() || confirm('放弃未记下的续写？');
+}
+threadView.oncancel = ev => { if (!discardContinuation()) ev.preventDefault(); };
+byId('closeThread').onclick = () => { if (discardContinuation()) threadView.close(); };
+byId('hideTags').onclick = () => { hideThreadTags = !hideThreadTags; drawThread(); };
+byId('threadTags').onclick = () => addTags(groups.get(openThreadId));
+byId('threadExport').onclick = () => exportSelection(groups.get(openThreadId), '念头串');
+byId('splitThread').onclick = () => {
+  if (!discardContinuation() || !confirm('拆开这串？所有原文、时间和标签都会保留。')) return;
+  if (changeRows(groups.get(openThreadId), clearThread)) threadView.close();
+};
+byId('threadList').onclick = ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.hasAttribute('data-edit')) return editEntry(Number(b.dataset.edit));
+  if (groups.get(openThreadId).length === 2 && !discardContinuation()) return;
+  if (!confirm('将这条记录移出念头串？原文仍留在时间线。')) return;
+  const rows = snapshot.map(e => ({...e}));
+  clearThread(rows[Number(b.dataset.leave)]);
+  tidyThread(rows, openThreadId);
+  if (commitRows(rows)) drawThread();
+};
+byId('threadText').oninput = ev => autoGrow(ev.target);
+byId('continueThread').onsubmit = ev => {
+  ev.preventDefault();
+  const input = byId('threadText');
+  if (!input.value.trim()) return;
+  const entry = {id:uuid(), content:input.value, timestamp:Date.now(), mood:null, threadId:openThreadId};
+  if (!commitRows([entry,...snapshot])) return;
+  input.value = '';
+  input.style.height = '';
+  drawThread();
+  byId('threadList').scrollTop = byId('threadList').scrollHeight;
+};
+
+function readableRows(rows) {
+  return rows.map(e => fullStamp(e.timestamp) + '\n' + e.content).join('\n\n');
+}
+function markdownRows(rows) {
+  const names = new Map();
+  return rows.map(e => {
+    const key = threadOf(e);
+    if (key && !names.has(key)) names.set(key,names.size+1);
+    const meta = [e.mood === '💭' ? '' : e.mood, e.starred ? '★' : '',
+      key && '念头串 ' + names.get(key), ...tagsOf(e).map(t => '#' + t)].filter(Boolean);
+    return '## ' + fullStamp(e.timestamp) + (meta.length ? ' · ' + meta.join(' · ') : '') + '\n\n' + e.content;
+  }).join('\n\n---\n\n');
+}
+function exportSelection(indices, name) {
+  const rows = indices.map(i => snapshot[i]).sort((a,b) => a.timestamp - b.timestamp);
+  const base = name + '-' + dateStr();
+  openPanel('导出' + name, `<p class="muted">仅包含这 ${rows.length} 条，按记录时间从早到晚排列。JSON 保留原始字段，适合备份。</p>
+    <div class="action-row"><button id="copyTimed">复制带时间的文字</button>
+    <button id="subsetMD">Markdown</button><button class="solid" id="subsetJSON">JSON</button></div>`);
+  byId('subsetJSON').onclick = () => exportFile(JSON.stringify({journal:rows},null,2),base+'.json','application/json');
+  byId('subsetMD').onclick = () => exportFile('# ' + name + '\n\n' + markdownRows(rows),base+'.md','text/markdown');
+  byId('copyTimed').onclick = async () => {
+    const text = readableRows(rows);
+    try { await navigator.clipboard.writeText(text); byId('copyTimed').textContent = '已复制'; }
+    catch {
+      openPanel('长按复制文字','<textarea readonly rows="10" aria-label="带时间的文字"></textarea>');
+      const field = panel.querySelector('textarea');
+      field.value = text;
+      field.select();
+    }
+  };
+}
+
+function showStats(year = new Date().getFullYear()) {
+  const years = [...new Set([new Date().getFullYear(), ...snapshot.map(e => new Date(e.timestamp).getFullYear())])].sort((a,b) => b-a);
+  const rows = snapshot.filter(e => new Date(e.timestamp).getFullYear() === year);
+  const days = new Set(rows.map(e => fmtDate(e.timestamp).dateKey));
+  const months = Array.from({length:12}, () => ({count:0,chars:0}));
+  for (const row of rows) {
+    const month = months[new Date(row.timestamp).getMonth()];
+    month.count++;
+    month.chars += Array.from(row.content.replace(/\s/g,'')).length;
+  }
+  const chars = months.reduce((n,m) => n + m.chars,0);
+  openPanel('记录统计', `<div class="tag-list">${years.map(y => `<button data-year="${y}" aria-pressed="${y===year}">${y} 年</button>`).join('')}</div>
+    <div class="measures"><small><b>${rows.length}</b>条记录</small><small><b>${days.size}</b>天写过</small><small><b>${chars.toLocaleString()}</b>字 · 不含空白</small></div>
+    <div class="thread-date"><h3 style="margin-right:auto">每月记录</h3>
+      <button data-unit="count" aria-pressed="true">条数</button><button data-unit="chars">字数</button></div>
+    <div id="monthChart"></div><h3>常用标签</h3>
+    <div class="tag-list">${tagCounts(rows).slice(0,10).map(([t,n]) => '<small>#' + escapeHTML(t) + ' · ' + n + '　</small>').join('') || '<small>这一年还没有使用标签</small>'}</div>`);
+  panel.querySelectorAll('[data-year]').forEach(b => b.onclick = () => showStats(Number(b.dataset.year)));
+  const units = panel.querySelectorAll('[data-unit]');
+  function chart(unit) {
+    units.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
+    const max = Math.max(1,...months.map(m => m[unit]));
+    byId('monthChart').innerHTML = months.map((m,i) =>
+      `<div class="stat-line"><span>${i+1} 月</span><i style="--w:${100*m[unit]/max}%"></i><span>${m[unit].toLocaleString()}</span></div>`).join('');
+  }
+  units.forEach(b => b.onclick = () => chart(b.dataset.unit));
+  chart('count');
+}
+byId('statsBtn').onclick = () => showStats();
+
+function filterRows(rows) {
+  const q = searchQuery.toLowerCase();
+  const tagQuery = q.replace(/^#/,'');
+  const filtering = Boolean(q || selectedTags.size || starOnly);
+  const items = [];
+  rows.forEach((entry,i) => {
+    if (!filtering && entryMonthKey(entry.timestamp) !== selectedMonth) return;
+    if (starOnly && !entry.starred) return;
+    const tags = tagsOf(entry);
+    if (selectedTags.size && !tags.some(t => selectedTags.has(t))) return;
+    if (q && !entry.content.toLowerCase().includes(q) &&
+      !tags.some(t => tagQuery && t.toLowerCase().includes(tagQuery))) return;
+    items.push({entry,i});
+  });
+  visibleIndices = items.map(item => item.i);
+  byId('rangeInfo').textContent = (filtering ? '找到 ' : selectedMonth === curMonthKey() ? '本月 ' : Number(selectedMonth.split('-')[1]) + ' 月 · ') + items.length + ' 条';
+  byId('tagFilter').classList.toggle('active',selectedTags.size > 0);
+  byId('activeTags').innerHTML = [...selectedTags].map(t =>
+    `<button class="quiet active" data-remove="${escapeHTML(t)}">#${escapeHTML(t)} ×</button>`).join('');
+  renderSelection();
+  return items;
+}
+byId('activeTags').onclick = ev => {
+  if (!ev.target.hasAttribute('data-remove')) return;
+  selectedTags.delete(ev.target.dataset.remove);
+  renderJournal();
+};
+
 function entryHTML(entry, i, fi, animate) {
   const { date, time, dateKey } = fmtDate(entry.timestamp);
   const escaped = entry.content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -1484,7 +2032,7 @@ function entryHTML(entry, i, fi, animate) {
   const isToday = dateKey === todayKey();
   const headTime = isToday ? `${date} ${time}` : time;
   const moodDisplay = entry.mood && entry.mood !== '💭'
-    ? `<span class="e-mood">${entry.mood}</span>`
+    ? `<span class="e-mood">${escapeHTML(entry.mood)}</span>`
     : '';
   const anim = animate ? `style="animation: slideIn 0.4s ease-out ${Math.min(0.08*fi, 0.6)}s both"` : '';
   return `
@@ -1495,6 +2043,7 @@ function entryHTML(entry, i, fi, animate) {
         ${moodDisplay}
       </div>
       <p id="text-${i}">${escaped}</p>
+      ${entryTools(entry,i)}
       <button class="star-btn" data-i="${i}">${entry.starred ? '★' : '☆'}</button>
       <button class="edit-btn" data-i="${i}">编辑</button>
       <button class="del" data-i="${i}">删除</button>
@@ -1519,74 +2068,52 @@ function renderJournal(keepScroll) {
   const el = document.getElementById('entries');
   const tabsEl = document.getElementById('month-tabs');
   const scrollY = keepScroll ? window.scrollY : 0;
-  const allEntries = getEntries();
+  const allEntries = readSnapshot();
   renderMemoryEntrance(allEntries);
-  let filtered = allEntries.map((entry, i) => ({ entry, i }));
-  if (starOnly) filtered = filtered.filter(({ entry }) => entry.starred);
-  if (searchQuery) {
-    const q = searchQuery.toLowerCase();
-    filtered = filtered.filter(({ entry }) => entry.content.toLowerCase().includes(q));
-  }
-
-  // Filter mode: hide tabs, show all results across all months
-  if (searchQuery || starOnly) {
-    tabsEl.innerHTML = '';
-    if (!filtered.length) {
-      el.innerHTML = `<div class="empty">${searchQuery ? `没有找到「${searchQuery}」` : '还没有星标条目 ☆'}</div>`;
-      return;
-    }
-    el.innerHTML = entriesSlice(filtered, 0, !keepScroll);
-    if (keepScroll) window.scrollTo(0, scrollY);
-    bindJournalEvents(el);
-    return;
-  }
-
-  // Normal mode: month selector + entries for selected month
-  if (!filtered.length) {
-    tabsEl.innerHTML = '';
-    el.innerHTML = `<div class="empty">还没有碎碎念…<br>写下第一条吧 ✨</div>`;
-    return;
-  }
-
-  // Build sorted month list (oldest → newest for left-to-right display)
   const monthSet = new Set(allEntries.map(e => entryMonthKey(e.timestamp)));
   monthSet.add(curMonthKey());
-  const months = Array.from(monthSet).sort();
-
-  // Keep selectedMonth valid
-  if (!months.includes(selectedMonth)) selectedMonth = curMonthKey();
-
-  // Render month tabs
-  tabsEl.innerHTML = months.map(mk =>
-    `<button class="month-tab${mk === selectedMonth ? ' selected' : ''}" data-mk="${mk}">${monthLabel(mk)}</button>`
-  ).join('');
-  // Fresh month renders may bring the selected tab into view. During an
-  // in-place update (star/edit/delete), doing this can move the whole page.
-  if (!keepScroll) {
-    setTimeout(() => {
-      const sel = tabsEl.querySelector('.month-tab.selected');
-      if (sel) sel.scrollIntoView({ inline: 'nearest', behavior: 'smooth', block: 'nearest' });
-    }, 60);
-  }
-  tabsEl.querySelectorAll('.month-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      selectedMonth = tab.dataset.mk;
-      journalVisible = 30;
-      window.scrollTo(0, 0);
-      renderJournal();
-    });
+  const months = [...monthSet].sort((a,b) => {
+    const [y,m] = a.split('-').map(Number), [y2,m2] = b.split('-').map(Number);
+    return y-y2 || m-m2;
   });
+  if (!months.includes(selectedMonth)) selectedMonth = curMonthKey();
+  const filtering = Boolean(searchQuery || starOnly || selectedTags.size);
+  const filtered = filterRows(allEntries);
+  if (!keepScroll) journalVisible = 30;
+  if (filtering || !allEntries.length) tabsEl.replaceChildren();
+  else {
+    // Render month tabs
+    tabsEl.innerHTML = months.map(mk =>
+      `<button class="month-tab${mk === selectedMonth ? ' selected' : ''}" data-mk="${mk}">${monthLabel(mk)}</button>`
+    ).join('');
+    // Fresh month renders may bring the selected tab into view. During an
+    // in-place update (star/edit/delete), doing this can move the whole page.
+    if (!keepScroll) {
+      setTimeout(() => {
+        const sel = tabsEl.querySelector('.month-tab.selected');
+        if (sel) sel.scrollIntoView({ inline: 'nearest', behavior: 'smooth', block: 'nearest' });
+      }, 60);
+    }
+    tabsEl.querySelectorAll('.month-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        selectedMonth = tab.dataset.mk;
+        journalVisible = 30;
+        window.scrollTo(0, 0);
+        renderJournal();
+      });
+    });
 
-  // Filter entries to selected month and render
-  const monthEntries = filtered.filter(({ entry }) => entryMonthKey(entry.timestamp) === selectedMonth);
-  if (!monthEntries.length) {
-    el.innerHTML = `<div class="empty">这个月还没有碎碎念 ✨</div>`;
+  }
+  if (!filtered.length) {
+    el.innerHTML = '<div class="empty"></div>';
+    el.firstChild.textContent = filtering ? '没有符合条件的记录' :
+      (allEntries.length ? '这个月还没有碎碎念 ✨' : '还没有碎碎念，写下第一条吧 ✨');
     return;
   }
 
   const animate = !keepScroll;
-  let html = entriesSlice(monthEntries.slice(0, journalVisible), 0, animate);
-  if (monthEntries.length > journalVisible) {
+  let html = entriesSlice(filtered.slice(0, journalVisible), 0, animate);
+  if (filtered.length > journalVisible) {
     html += `<div class="j-sentinel" id="j-cur-sentinel"></div>`;
   }
   el.innerHTML = html;
@@ -1596,10 +2123,7 @@ function renderJournal(keepScroll) {
 }
 
 function appendJournalEntries() {
-  const allEntries = getEntries();
-  const monthEntries = allEntries
-    .map((entry, i) => ({ entry, i }))
-    .filter(({ entry }) => entryMonthKey(entry.timestamp) === selectedMonth);
+  const next = visibleIndices.slice(journalVisible-30, journalVisible).map(i => ({entry:snapshot[i],i}));
 
   const el = document.getElementById('entries');
   const old = document.getElementById('j-cur-sentinel');
@@ -1607,14 +2131,14 @@ function appendJournalEntries() {
 
   const startIdx = journalVisible - 30;
   const tmp = document.createElement('div');
-  const previousItem = monthEntries[startIdx - 1];
-  const previousDateKey = previousItem ? fmtDate(previousItem.entry.timestamp).dateKey : '';
-  tmp.innerHTML = entriesSlice(monthEntries.slice(startIdx, journalVisible), 0, false, previousDateKey);
+  const previousItem = snapshot[visibleIndices[startIdx - 1]];
+  const previousDateKey = previousItem ? fmtDate(previousItem.timestamp).dateKey : '';
+  tmp.innerHTML = entriesSlice(next, 0, false, previousDateKey);
   while (tmp.firstChild) el.appendChild(tmp.firstChild);
 
   bindJournalEvents(el);
 
-  if (monthEntries.length > journalVisible) {
+  if (visibleIndices.length > journalVisible) {
     const s = document.createElement('div');
     s.className = 'j-sentinel';
     s.id = 'j-cur-sentinel';
@@ -1627,6 +2151,7 @@ function observeJournalSentinel() {
   const sentinel = document.getElementById('j-cur-sentinel');
   if (!sentinel) return;
   new IntersectionObserver((entries, obs) => {
+    if (!sentinel.isConnected) return obs.disconnect();
     if (entries[0].isIntersecting) {
       obs.disconnect();
       journalVisible += 30;
@@ -1636,7 +2161,7 @@ function observeJournalSentinel() {
 }
 
 function syncTimelineContinuity(el) {
-  const allEntries = getEntries();
+  const allEntries = snapshot;
   const visibleEntries = Array.from(el.querySelectorAll('.entry'));
   const dateKeyFor = (node) => {
     const index = Number(node.id.replace('entry-', ''));
@@ -1655,91 +2180,20 @@ function syncTimelineContinuity(el) {
 
 function bindJournalEvents(el) {
   syncTimelineContinuity(el);
-  // Star
   el.querySelectorAll('.star-btn').forEach(btn => {
-    btn.onclick = () => {
-      const entries = getEntries();
-      const i = parseInt(btn.dataset.i);
-      entries[i].starred = !entries[i].starred;
-      saveEntries(entries);
-      renderJournal(true);
-    };
+    btn.onclick = () => changeRows([Number(btn.dataset.i)], e => ({...e, starred:!e.starred}));
   });
-  // Delete
   el.querySelectorAll('.del').forEach(btn => {
-    btn.onclick = () => {
-      if (!confirm('删掉这条碎碎念？')) return;
-      const entries = getEntries();
-      entries.splice(parseInt(btn.dataset.i), 1);
-      saveEntries(entries);
-      renderJournal(true);
-    };
+    btn.onclick = () => removeEntry(Number(btn.dataset.i));
   });
-  // Edit
   el.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.onclick = () => {
-      const i = parseInt(btn.dataset.i);
-      const entryEl = document.getElementById(`entry-${i}`);
-      const textEl = document.getElementById(`text-${i}`);
-      const entries = getEntries();
-      const entry = entries[i];
-      if (entryEl.classList.contains('editing')) return;
-      const editStartScrollY = window.scrollY;
-      entryEl.classList.add('editing');
-      const textarea = document.createElement('textarea');
-      textarea.className = 'entry-edit-area';
-      textarea.value = entry.content;
-      textarea.rows = Math.max(3, entry.content.split('\n').length);
-      let editedMood = entry.mood === '💭' ? null : (entry.mood || null);
-      const editMoods = document.createElement('div');
-      editMoods.className = 'moods edit-moods';
-      editMoods.innerHTML = `
-        <button type="button" class="mood-btn ${editedMood === '↑' ? 'sel' : ''}" data-m="↑" aria-label="标记为好"><span class="mood-symbol">↑</span><span>好</span></button>
-        <button type="button" class="mood-btn ${editedMood === '○' ? 'sel' : ''}" data-m="○" aria-label="标记为一般"><span class="mood-symbol">○</span><span>一般</span></button>
-        <button type="button" class="mood-btn ${editedMood === '↓' ? 'sel' : ''}" data-m="↓" aria-label="标记为坏"><span class="mood-symbol">↓</span><span>坏</span></button>
-      `;
-      const actions = document.createElement('div');
-      actions.className = 'edit-actions';
-      actions.innerHTML = `<button class="edit-save">保存</button><button class="edit-cancel">取消</button>`;
-      textEl.replaceWith(textarea);
-      textarea.after(editMoods, actions);
-      autoGrow(textarea);
-      textarea.addEventListener('input', () => autoGrow(textarea));
-      const editMoodBtns = editMoods.querySelectorAll('.mood-btn');
-      editMoodBtns.forEach(moodBtn => {
-        moodBtn.addEventListener('click', () => {
-          const mood = moodBtn.dataset.m;
-          editMoodBtns.forEach(b => b.classList.remove('sel'));
-          if (editedMood === mood) {
-            editedMood = null;
-          } else {
-            editedMood = mood;
-            moodBtn.classList.add('sel');
-          }
-        });
-      });
-      textarea.focus();
-      const finishEditing = () => {
-        textarea.blur();
-        renderJournal(true);
-        restoreScrollAfterEdit(editStartScrollY);
-      };
-      actions.querySelector('.edit-cancel').addEventListener('click', finishEditing);
-      actions.querySelector('.edit-save').addEventListener('click', () => {
-        const newContent = textarea.value.trim();
-        if (!newContent) return;
-        entries[i].content = newContent;
-        entries[i].mood = editedMood;
-        entries[i].editedAt = Date.now();
-        saveEntries(entries);
-        finishEditing();
-      });
-    };
+    btn.onclick = () => editEntry(Number(btn.dataset.i));
   });
-  // Edited time toggle: tap anywhere on the entry, except its controls.
+  // In selection mode the entire paragraph is a tap target.
   el.querySelectorAll('.entry').forEach(entryEl => {
     entryEl.onclick = (event) => {
-      if (event.target.closest('button, textarea, .edit-actions')) return;
+      if (event.target.closest('button, textarea, input')) return;
+      if (selecting) return entryEl.querySelector('.pick-entry').click();
       const i = parseInt(entryEl.id.replace('entry-', ''));
       const editedEl = document.getElementById(`edited-${i}`);
       if (!editedEl) return;
@@ -1812,20 +2266,20 @@ textEl.addEventListener('input', () => {
   autoGrow(textEl);
 });
 saveBtnEl.addEventListener('click', () => {
-  const content = textEl.value.trim();
-  if (!content) return;
-  const entries = getEntries();
-  entries.unshift({ content, mood: selectedMood || null, timestamp: Date.now() });
-  saveEntries(entries);
+  const content = textEl.value;
+  if (!content.trim()) return;
+  const entry = {id:uuid(), content, mood:selectedMood || null, timestamp:Date.now(), tags:parseTags(byId('newTags').value)};
+  if (!commitRows([entry,...snapshot], () => {
+    clearFilters();
+    selectedMonth = curMonthKey();
+  })) return;
+  byId('newTags').value = '';
   showToast(selectedMood || '✨');
   textEl.value = '';
   autoGrow(textEl);
   selectedMood = null;
   moodBtns.forEach(b => b.classList.remove('sel'));
   saveBtnEl.classList.remove('ready');
-  selectedMonth = curMonthKey();
-  journalVisible = 30;
-  renderJournal();
 });
 textEl.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') saveBtnEl.click();
@@ -1837,6 +2291,16 @@ const starFilterBtn = document.getElementById('starFilter');
 const searchWrap = document.getElementById('searchWrap');
 const searchInput = document.getElementById('searchInput');
 const searchClear = document.getElementById('searchClear');
+
+function clearFilters() {
+  selectedTags.clear();
+  starOnly = false;
+  searchQuery = searchInput.value = '';
+  searchWrap.classList.remove('show');
+  searchToggle.classList.remove('active');
+  starFilterBtn.classList.remove('active');
+  starFilterBtn.textContent = '☆';
+}
 
 searchToggle.addEventListener('click', () => {
   const open = searchWrap.classList.toggle('show');
@@ -1972,7 +2436,7 @@ dailyText.addEventListener('input', () => {
 });
 dailySaveBtn.addEventListener('click', () => {
   const content = dailyText.value.trim();
-  if (!content) return;
+  if (!content.trim()) return;
   const lines = content.split('\n').filter(l => l.trim());
   const newItems = lines.map(l => ({ text: l.trim(), done: false }));
 
@@ -2005,7 +2469,7 @@ function exportFile(content, filename, type) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function dateStr() {
   const d = new Date();
@@ -2023,16 +2487,7 @@ document.getElementById('exportJsonBtn').addEventListener('click', () => {
 document.getElementById('exportMdBtn').addEventListener('click', () => {
   const entries = getEntries();
   const logs = getDailyLogs();
-  let md = '# 碎碎念\n\n';
-  let lastDateKey = '';
-  entries.forEach(entry => {
-    const { date, time, dateKey } = fmtDate(entry.timestamp);
-    if (dateKey !== lastDateKey) { md += `\n## ${date}\n\n`; lastDateKey = dateKey; }
-    md += `**${time}**`;
-    if (entry.mood && entry.mood !== '💭') md += ` · ${entry.mood}`;
-    if (entry.starred) md += ` · ★`;
-    md += `\n\n${entry.content}\n\n---\n\n`;
-  });
+  let md = '# 碎碎念\n\n' + markdownRows(entries) + '\n';
   md += '\n# 每日记录\n\n';
   logs.forEach(day => {
     md += `## ${fmtDailyDate(day.date)}\n\n`;
@@ -2047,57 +2502,106 @@ document.getElementById('exportMdBtn').addEventListener('click', () => {
 document.getElementById('importBtn').addEventListener('click', () => {
   document.getElementById('importFile').click();
 });
-document.getElementById('importFile').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    try {
-      const imported = JSON.parse(ev.target.result);
-      let addedJ = 0, addedD = 0;
+// Compatible with legacy arrays and { journal, daily }. Preview before writing.
+// Stable IDs take precedence. For old backups require both timestamp and text.
+function planImport(input, current, daily) {
+  const data = Array.isArray(input) ? {journal:input} : input;
+  if (!data || (!Array.isArray(data.journal) && !Array.isArray(data.daily)) ||
+      ('journal' in data && !Array.isArray(data.journal)) ||
+      ('daily' in data && !Array.isArray(data.daily))) throw Error('文件格式不支持');
+  const rows = current.slice(), days = daily.slice();
+  const ids = new Map(), times = new Map();
+  function remember(row) {
+    if (row.id) ids.set(row.id,row);
+    if (!times.has(row.timestamp)) times.set(row.timestamp, new Map());
+    times.get(row.timestamp).set(row.content,row);
+  }
+  current.forEach(remember);
+  let duplicates = 0, conflicts = 0;
+  const bad = new Error('文件里有无法识别的记录，未写入任何数据。');
+  for (const row of data.journal || []) {
+    if (!row || typeof row.content !== 'string' || !Number.isFinite(row.timestamp) ||
+        !Number.isFinite(new Date(row.timestamp).getTime()) ||
+        [row.id,row.threadId,row.threadID,row.mood].some(v => v != null && typeof v !== 'string') ||
+        (row.tags != null && (!Array.isArray(row.tags) || row.tags.some(t => typeof t !== 'string')))) throw bad;
+    const byTime = times.get(row.timestamp);
+    const match = ids.get(row.id) || byTime?.get(row.content);
+    if (match) {
+      if (match.content !== row.content || match.timestamp !== row.timestamp ||
+          JSON.stringify(tagsOf(match)) !== JSON.stringify(tagsOf(row)) ||
+          threadOf(match) !== threadOf(row) || !!match.starred !== !!row.starred ||
+          (match.id && row.id && match.id !== row.id) ||
+          (match.mood || '') !== (row.mood || '')) conflicts++;
+      else duplicates++;
+      continue;
+    }
+    if (byTime && (!row.id || [...byTime.values()].some(e => !e.id))) { conflicts++; continue; }
+    remember(row);
+    rows.push(row);
+  }
+  const dates = new Map(days.map(day => [day.date,day]));
+  for (const day of data.daily || []) {
+    if (!day || typeof day.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.date) ||
+        !Array.isArray(day.items) || day.items.some(i => !i || typeof i.text !== 'string')) throw bad;
+    if (dates.has(day.date)) {
+      if (JSON.stringify(dates.get(day.date).items) === JSON.stringify(day.items)) duplicates++;
+      else conflicts++;
+      continue;
+    }
+    dates.set(day.date,day);
+    days.push(day);
+  }
+  rows.sort((a,b) => b.timestamp - a.timestamp);
+  days.sort((a,b) => b.date.localeCompare(a.date));
+  return {rows,days,duplicates,conflicts,added:rows.length-current.length,addedDaily:days.length-daily.length};
+}
 
-      // Handle both old format (array) and new format ({journal, daily})
-      if (Array.isArray(imported)) {
-        // Old format: journal only
-        const existing = getEntries();
-        const existingIds = new Set(existing.map(x => x.timestamp));
-        const merged = [...existing];
-        imported.forEach(entry => {
-          if (!existingIds.has(entry.timestamp)) { merged.push(entry); addedJ++; }
-        });
-        merged.sort((a, b) => b.timestamp - a.timestamp);
-        saveEntries(merged);
-      } else {
-        // New format
-        if (imported.journal) {
-          const existing = getEntries();
-          const existingIds = new Set(existing.map(x => x.timestamp));
-          const merged = [...existing];
-          imported.journal.forEach(entry => {
-            if (!existingIds.has(entry.timestamp)) { merged.push(entry); addedJ++; }
-          });
-          merged.sort((a, b) => b.timestamp - a.timestamp);
-          saveEntries(merged);
+byId('importFile').addEventListener('change', async ev => {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file || !isCurrent()) return;
+  try {
+    const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+    const dailyBefore = localStorage.getItem('xshan_daily');
+    const base = snapshotRaw;
+    const plan = planImport(parsed,snapshot,JSON.parse(dailyBefore ?? '[]'));
+    const total = plan.added + plan.addedDaily;
+    openPanel('导入预览', `<p>新增碎碎念 ${plan.added} 条 · 每日记录 ${plan.addedDaily} 天</p>
+      <p class="muted">跳过重复 ${plan.duplicates} 条，保留本地版本 ${plan.conflicts} 条。不会覆盖已有记录。</p>
+      ${plan.conflicts ? '<p class="muted">部分记录的内容、标签或关联不同。请保留原备份，冲突项不会合并。</p>' : ''}
+      <div class="action-row"><button id="skipImport">${total?'取消':'完成'}</button>
+      ${total?'<button id="confirmImport" class="solid">确认导入</button>':''}</div>`);
+    byId('skipImport').onclick = () => panel.close();
+    if (!total) return;
+    byId('confirmImport').onclick = () => {
+      if (base !== localStorage.getItem('xshan_journal') || dailyBefore !== localStorage.getItem('xshan_daily')) {
+        panel.close();
+        return alert('记录已经变化，请刷新后重新导入。');
+      }
+      try {
+        if (plan.added) saveEntries(plan.rows);
+        if (plan.addedDaily) saveDailyLogs(plan.days);
+      } catch {
+        if (plan.added) {
+          if (base === null) localStorage.removeItem('xshan_journal');
+          else localStorage.setItem('xshan_journal', base);
         }
-        if (imported.daily) {
-          const existing = getDailyLogs();
-          const existingDates = new Set(existing.map(d => d.date));
-          imported.daily.forEach(day => {
-            if (!existingDates.has(day.date)) { existing.push(day); addedD++; }
-          });
-          existing.sort((a, b) => b.date.localeCompare(a.date));
-          saveDailyLogs(existing);
-        }
+        return alert('导入失败，请检查浏览器可用空间。');
+      }
+      panel.close();
+      selecting = false;
+      picked.clear();
+      if (plan.added) {
+        selectedMonth = entryMonthKey(plan.rows[0].timestamp);
+        clearFilters();
       }
       renderJournal();
       renderDaily();
-      showToast('📦', `导入了 ${addedJ + addedD} 条`, 1800);
-    } catch {
-      alert('文件格式不对，请选择之前导出的 JSON 文件');
-    }
-    e.target.value = '';
-  };
-  reader.readAsText(file);
+      showToast('✓', '导入了 ' + total + ' 条',1800);
+    };
+  } catch (err) {
+    alert(err instanceof SyntaxError ? '请选择有效的 JSON 备份文件。' : err.message);
+  }
 });
 
 // ===== Scroll shortcuts =====
