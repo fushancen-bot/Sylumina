@@ -40,10 +40,6 @@
       --text-faint: rgba(139,115,85,0.4);
       --accent-light: rgba(139,115,85,0.12);
       --card-bg: rgba(255,255,255,0.5);
-      --check-color: #7a8c73;
-      --check-bg: rgba(122,140,115,0.08);
-      --check-light: rgba(122,140,115,0.12);
-
       --accent: #B15A3D;
       --accent-soft: rgba(177,90,61,0.14);
       --accent-mid: rgba(177,90,61,0.4);
@@ -85,12 +81,6 @@
       from { opacity: 0; transform: translateY(-50%) translateX(8px); }
       to   { opacity: 1; transform: translateY(-50%) translateX(0); }
     }
-    @keyframes checkPop {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.25); }
-      100% { transform: scale(1); }
-    }
-
     .container {
       max-width: 600px;
       margin: 0 auto;
@@ -116,9 +106,6 @@
       font-weight: 600;
       color: var(--text-primary);
       letter-spacing: 0.06em;
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
       display: flex;
       align-items: baseline;
       gap: 4px;
@@ -129,15 +116,6 @@
       padding-bottom: 2px;
       transition: all 0.3s ease;
     }
-    h1 .toggle-hint {
-      font-size: 11px;
-      color: var(--text-faint);
-      margin-left: 4px;
-      transition: transform 0.3s;
-      display: inline-block;
-    }
-    h1 .toggle-hint.flipped { transform: rotate(180deg); }
-
     /* ===== Font Picker ===== */
     .font-picker-wrap { position: relative; }
     .font-picker-btn {
@@ -308,13 +286,6 @@
       color: #f6f2ec;
       cursor: pointer;
     }
-    .done-hint {
-      font-family: var(--font-italic);
-      font-size: 11px;
-      color: var(--text-faint);
-      font-style: italic;
-    }
-
     /* ===== Journal Entries ===== */
     .entry {
       margin-bottom: 24px;
@@ -460,88 +431,6 @@
       height: 1px;
       margin: 4px 0;
     }
-
-    /* ===== Daily Log ===== */
-    .day-group { margin-bottom: 28px; }
-    .day-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .day-header .day-label {
-      font-family: var(--font-accent);
-      font-size: 12.5px;
-      color: rgba(139,115,85,0.52);
-      letter-spacing: 0.06em;
-    }
-    .day-header .day-line {
-      flex: 1; height: 1px;
-      background: linear-gradient(to right, rgba(139,115,85,0.12), transparent);
-    }
-    .day-done-tag {
-      color: var(--accent);
-      font-size: 12px;
-      letter-spacing: 0.03em;
-    }
-    .day-active-mark {
-      color: rgba(139,115,85,0.35);
-      font-size: 10px;
-      margin-left: 2px;
-    }
-    .log-item {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 11px 0 11px 2px;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .log-item + .log-item { border-top: 1px solid rgba(139,115,85,0.06); }
-    .log-checkbox {
-      width: 22px; height: 22px;
-      border-radius: 7px;
-      border: 2px solid rgba(139,115,85,0.18);
-      background: transparent;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      flex-shrink: 0;
-    }
-    .log-checkbox.checked {
-      border-color: var(--accent);
-      background: var(--accent);
-    }
-    .log-checkbox.pop { animation: checkPop 0.3s ease; }
-    .log-checkbox svg { display: none; }
-    .log-checkbox.checked svg { display: block; }
-    .log-text {
-      font-family: var(--font-current);
-      font-size: 15px;
-      font-weight: 400;
-      color: var(--text-primary);
-      line-height: 1.5;
-      transition: all 0.2s;
-    }
-    .log-text.done {
-      font-weight: 300;
-      color: rgba(90,74,56,0.45);
-      text-decoration: line-through;
-      text-decoration-color: rgba(139,115,85,0.3);
-    }
-    .log-item .log-del {
-      margin-left: auto;
-      background: none; border: none;
-      font-size: 10px;
-      color: rgba(139,115,85,0.15);
-      cursor: pointer;
-      opacity: 0;
-      transition: all 0.2s;
-      padding: 4px 6px;
-      touch-action: manipulation;
-    }
-    .log-item:hover .log-del { opacity: 1; }
-    .log-item .log-del:hover { color: rgba(180,80,80,0.5); }
 
     /* ===== Shared ===== */
     .empty {
@@ -890,18 +779,6 @@
       color: rgba(139,115,85,0.3);
       letter-spacing: 0.1em;
     }
-    .footer-mode-hint {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 16px;
-      font-family: var(--font-accent);
-      font-size: 11px;
-      font-style: italic;
-      color: var(--text-faint);
-    }
-    .footer-mode-hint span { transition: opacity 0.3s; cursor: pointer; }
-    .footer-mode-hint span:hover { opacity: 0.8 !important; }
     .data-actions {
       display: flex;
       justify-content: center;
@@ -976,10 +853,6 @@
       stroke-linejoin: round;
     }
 
-    /* ===== View toggle ===== */
-    .view-section { display: none; }
-    .view-section.active { display: block; }
-
     @media (prefers-reduced-motion: reduce) {
       .scroll-jump-btn { transition: none; }
     }
@@ -998,30 +871,10 @@
 
     header { position: relative; z-index: 12; }
     .theme-dropdown { align-items: center; }
-    .theme-dropdown .quiet { font-size: 12px; min-height: 26px; padding: 3px 6px; }
     .entry-head .e-time, .date-sep, .data-btn, footer p { color: var(--text-secondary); }
     .data-actions { flex-wrap: wrap; }
     .data-btn { min-height: 34px; }
     .font-dropdown { max-width: calc(100vw - 108px); flex-wrap: wrap; }
-    html[data-night] {
-      color-scheme: dark;
-      --bg: #232222;
-      --text-primary: #eee7dd;
-      --text-body: #e7ded4;
-      --text-secondary: #b6aca2;
-      --text-faint: #9f958e;
-      --card-bg: #302e2d;
-      --check-color: #acceac;
-    }
-    html[data-night] :is(.month-tab, .memory-card, .scroll-jump-btn, .font-dropdown,
-      .theme-dropdown, .memory-sheet, .toast) { background: var(--card-bg); }
-    html[data-night] :is(.font-option, .toast .t-text, .log-text, .day-label, .mood-btn,
-      .log-item .log-del, .save-btn, .search-clear) { color: var(--text-secondary); }
-    html[data-night] :is(.font-option.active, .mood-btn.sel, .month-tab.selected) { color: var(--accent); }
-    html[data-night][data-font] :is(.entry p, textarea, #editBody) { color: var(--text-body); }
-    html[data-night] :is(.save-btn.ready, .sheet .solid, #selection .solid) { color: var(--bg); }
-    html[data-night] :is(.month-tab:not(.selected), .data-btn, .mood-btn:not(.sel), .theme-picker-btn, .font-picker-btn) { border-color: #494440; }
-    html[data-night] .memory-overlay { background: #0008; }
     /* The journal keeps its paper timeline. Tools sit outside the writing area. */
     .quiet, .tag-link, .thread-link, .sheet button, #selection button {
       font: inherit; font-size: 13px; color: var(--text-body); cursor: pointer;
@@ -1136,9 +989,7 @@
 
 <div class="container">
   <header>
-    <h1 id="titleToggle">
-      小山的<span class="accent" id="titleLabel">碎碎念</span><span class="toggle-hint" id="toggleHint">⟡</span>
-    </h1>
+    <h1>小山的<span class="accent">碎碎念</span></h1>
     <div style="display:flex;align-items:center;gap:8px">
       <div class="font-picker-wrap">
         <button class="font-picker-btn" id="fontBtn">A</button>
@@ -1152,7 +1003,7 @@
   </header>
 
   <!-- ===== JOURNAL VIEW ===== -->
-  <div class="view-section active" id="view-journal">
+  <div id="view-journal">
     <div class="input-card">
       <textarea id="text" placeholder="此刻在想什么…"></textarea>
       <input class="tags-field" id="newTags" aria-label="记录标签" autocomplete="off" placeholder="＃ 添加标签，用逗号分隔">
@@ -1202,18 +1053,6 @@
     <div id="entries"></div>
   </div>
 
-  <!-- ===== DAILY LOG VIEW ===== -->
-  <div class="view-section" id="view-daily">
-    <div class="input-card">
-      <textarea id="dailyText" placeholder="今天做了什么…&#10;每行一件事"></textarea>
-      <div class="toolbar">
-        <span class="done-hint">每行自动变成一个 ✓</span>
-        <button class="save-btn" id="dailySaveBtn">记下</button>
-      </div>
-    </div>
-    <div id="dailyEntries"></div>
-  </div>
-
   <!-- Toast -->
   <div class="toast" id="toast">
     <div class="t-emoji" id="toastEmoji">✨</div>
@@ -1234,11 +1073,6 @@
   </div>
 
   <footer>
-    <div class="footer-mode-hint" id="footerHint">
-      <span id="footerJournal" style="opacity:1">碎碎念</span>
-      <span>·</span>
-      <span id="footerDaily" style="opacity:0.4">一天</span>
-    </div>
     <div class="line"></div>
     <p>记录保存在当前浏览器，请定期导出备份</p>
     <div class="data-actions">
@@ -1269,32 +1103,6 @@
 </dialog>
 
 <script>
-// ===== Mode Toggle =====
-let currentMode = 'journal'; // 'journal' | 'daily'
-const titleLabel = document.getElementById('titleLabel');
-const toggleHint = document.getElementById('toggleHint');
-const viewJournal = document.getElementById('view-journal');
-const viewDaily = document.getElementById('view-daily');
-const footerJournal = document.getElementById('footerJournal');
-const footerDaily = document.getElementById('footerDaily');
-
-function switchMode(mode) {
-  currentMode = mode;
-  titleLabel.textContent = mode === 'journal' ? '碎碎念' : '一天';
-  toggleHint.classList.toggle('flipped', mode === 'daily');
-  viewJournal.classList.toggle('active', mode === 'journal');
-  viewDaily.classList.toggle('active', mode === 'daily');
-  footerJournal.style.opacity = mode === 'journal' ? '1' : '0.4';
-  footerDaily.style.opacity = mode === 'daily' ? '1' : '0.4';
-  document.title = mode === 'journal' ? '碎碎念' : '小山的一天';
-}
-
-document.getElementById('titleToggle').addEventListener('click', () => {
-  switchMode(currentMode === 'journal' ? 'daily' : 'journal');
-});
-footerJournal.addEventListener('click', () => switchMode('journal'));
-footerDaily.addEventListener('click', () => switchMode('daily'));
-
 // ===== Font =====
 const FONTS = [
   { key: 'serif',  label: '宋体', family: "'Noto Serif SC', 'Songti SC', serif" },
@@ -1337,7 +1145,6 @@ const THEMES = {
   },
 };
 let themeKey = localStorage.getItem('xshan_theme') || 'red';
-let night = localStorage.getItem('xshan_night') === '1';
 if (!THEMES[themeKey]) themeKey = 'red';
 
 function renderFontPicker() {
@@ -1356,16 +1163,13 @@ function applyFont() {
 function renderThemePicker() {
   themeDropdown.innerHTML = Object.entries(THEMES).map(([key, theme]) =>
     `<button class="theme-option ${key === themeKey ? 'active' : ''}" data-theme="${key}" style="--swatch:${theme.accent}" aria-label="${theme.label}" title="${theme.label}"></button>`
-  ).join('') + '<button class="quiet" id="nightToggle">' + (night ? '日间' : '夜间') + '</button>';
+  ).join('');
 }
 
 function applyTheme() {
   const theme = THEMES[themeKey] || THEMES.red;
   const root = document.documentElement;
-  root.toggleAttribute('data-night',night);
-  const darkAccent = {red:'#e59b80', green:'#a2c6a5', pink:'#edabb6'}[themeKey] || '#e59b80';
-  root.style.setProperty('--accent', night ? darkAccent : theme.accent);
-  document.querySelector('meta[name="theme-color"]').content = night ? '#232222' : '#f6f2ec';
+  root.style.setProperty('--accent', theme.accent);
   root.style.setProperty('--accent-soft', theme.soft);
   root.style.setProperty('--accent-mid', theme.mid);
   root.style.setProperty('--accent-line', theme.line);
@@ -1399,14 +1203,9 @@ themeBtn.addEventListener('click', (e) => {
 });
 themeDropdown.addEventListener('click', (e) => {
   e.stopPropagation();
-  if (e.target.closest('#nightToggle')) {
-    night = !night;
-    localStorage.setItem('xshan_night', night ? '1' : '0');
-  } else {
-    const btn = e.target.closest('.theme-option');
-    if (!btn) return;
-    themeKey = btn.dataset.theme;
-  }
+  const btn = e.target.closest('.theme-option');
+  if (!btn) return;
+  themeKey = btn.dataset.theme;
   applyTheme();
   themeDropdown.classList.remove('show');
   themeBtn.classList.remove('open');
@@ -2320,8 +2119,7 @@ starFilterBtn.addEventListener('click', () => {
 renderJournal();
 
 // =========================================================
-// ===== DAILY LOG MODE ====================================
-// =========================================================
+// Retain legacy daily data only for backup and restore.
 function getDailyLogs() {
   try { return JSON.parse(localStorage.getItem('xshan_daily') || '[]'); }
   catch { return []; }
@@ -2329,139 +2127,12 @@ function getDailyLogs() {
 function saveDailyLogs(logs) {
   localStorage.setItem('xshan_daily', JSON.stringify(logs));
 }
-function todayDateStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
 function fmtDailyDate(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
   const wd = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
   return `${d.getMonth()+1}月${d.getDate()}日·${wd}`;
 }
 
-function renderDaily() {
-  const el = document.getElementById('dailyEntries');
-  const logs = getDailyLogs();
-
-  if (!logs.length) {
-    el.innerHTML = '<div class="empty">还没有记录…<br>写下今天做了什么吧 ✓</div>';
-    return;
-  }
-
-  let html = '';
-  logs.forEach((day, dayIdx) => {
-    const doneCount = day.items.filter(it => it.done).length;
-    const total = day.items.length;
-    const isToday = day.date === todayDateStr();
-    const allDone = total > 0 && doneCount === total;
-    let dayLabel;
-    if (isToday) {
-      dayLabel = allDone
-        ? `今天的成就<span class="day-done-tag">全部完成✨</span>`
-        : `今天的成就<span class="day-active-mark">✦</span>`;
-    } else {
-      dayLabel = allDone
-        ? `${fmtDailyDate(day.date)}<span class="day-done-tag">· 全部完成 ✨</span>`
-        : fmtDailyDate(day.date);
-    }
-
-    html += `<div class="day-group" style="animation: fadeUp 0.4s ease-out ${dayIdx * 0.08}s both">
-      <div class="day-header">
-        <span class="day-label">${dayLabel}</span>
-        <div class="day-line"></div>
-      </div>`;
-
-    day.items.forEach((item, itemIdx) => {
-      html += `
-        <div class="log-item" data-day="${dayIdx}" data-item="${itemIdx}">
-          <div class="log-checkbox ${item.done ? 'checked' : ''}" data-day="${dayIdx}" data-item="${itemIdx}">
-            <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-              <path d="M2.5 6L5 8.5L9.5 3.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <span class="log-text ${item.done ? 'done' : ''}">${item.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>
-          <button class="log-del" data-day="${dayIdx}" data-item="${itemIdx}">删除</button>
-        </div>`;
-    });
-
-    html += '</div>';
-  });
-
-  el.innerHTML = html;
-
-  // Toggle done
-  el.querySelectorAll('.log-checkbox').forEach(cb => {
-    cb.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const logs = getDailyLogs();
-      const di = parseInt(cb.dataset.day);
-      const ii = parseInt(cb.dataset.item);
-      logs[di].items[ii].done = !logs[di].items[ii].done;
-      saveDailyLogs(logs);
-      cb.classList.add('pop');
-      setTimeout(() => renderDaily(), 300);
-    });
-  });
-
-  // Click row to toggle
-  el.querySelectorAll('.log-item').forEach(row => {
-    row.addEventListener('click', () => {
-      const cb = row.querySelector('.log-checkbox');
-      cb.click();
-    });
-  });
-
-  // Delete item
-  el.querySelectorAll('.log-del').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!confirm('删掉这一条？')) return;
-      const logs = getDailyLogs();
-      const di = parseInt(btn.dataset.day);
-      const ii = parseInt(btn.dataset.item);
-      logs[di].items.splice(ii, 1);
-      if (logs[di].items.length === 0) logs.splice(di, 1);
-      saveDailyLogs(logs);
-      renderDaily();
-    });
-  });
-}
-
-// Daily save
-const dailyText = document.getElementById('dailyText');
-const dailySaveBtn = document.getElementById('dailySaveBtn');
-dailyText.addEventListener('input', () => {
-  dailySaveBtn.classList.toggle('ready', dailyText.value.trim().length > 0);
-  autoGrow(dailyText);
-});
-dailySaveBtn.addEventListener('click', () => {
-  const content = dailyText.value.trim();
-  if (!content.trim()) return;
-  const lines = content.split('\n').filter(l => l.trim());
-  const newItems = lines.map(l => ({ text: l.trim(), done: false }));
-
-  const logs = getDailyLogs();
-  const today = todayDateStr();
-  const existingIdx = logs.findIndex(d => d.date === today);
-  if (existingIdx >= 0) {
-    logs[existingIdx].items = [...newItems, ...logs[existingIdx].items];
-  } else {
-    logs.unshift({ date: today, items: newItems });
-  }
-  saveDailyLogs(logs);
-  showToast('✓');
-  dailyText.value = '';
-  autoGrow(dailyText);
-  dailySaveBtn.classList.remove('ready');
-  renderDaily();
-});
-dailyText.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') dailySaveBtn.click();
-});
-
-renderDaily();
-
-// =========================================================
 // ===== EXPORT / IMPORT ===================================
 // =========================================================
 function exportFile(content, filename, type) {
@@ -2488,7 +2159,7 @@ document.getElementById('exportMdBtn').addEventListener('click', () => {
   const entries = getEntries();
   const logs = getDailyLogs();
   let md = '# 碎碎念\n\n' + markdownRows(entries) + '\n';
-  md += '\n# 每日记录\n\n';
+  if (logs.length) md += '\n# 每日记录\n\n';
   logs.forEach(day => {
     md += `## ${fmtDailyDate(day.date)}\n\n`;
     day.items.forEach(it => {
@@ -2566,7 +2237,7 @@ byId('importFile').addEventListener('change', async ev => {
     const base = snapshotRaw;
     const plan = planImport(parsed,snapshot,JSON.parse(dailyBefore ?? '[]'));
     const total = plan.added + plan.addedDaily;
-    openPanel('导入预览', `<p>新增碎碎念 ${plan.added} 条 · 每日记录 ${plan.addedDaily} 天</p>
+    openPanel('导入预览', `<p>新增碎碎念 ${plan.added} 条${plan.addedDaily ? ' · 另存旧版记录 ' + plan.addedDaily + ' 天' : ''}</p>
       <p class="muted">跳过重复 ${plan.duplicates} 条，保留本地版本 ${plan.conflicts} 条。不会覆盖已有记录。</p>
       ${plan.conflicts ? '<p class="muted">部分记录的内容、标签或关联不同。请保留原备份，冲突项不会合并。</p>' : ''}
       <div class="action-row"><button id="skipImport">${total?'取消':'完成'}</button>
@@ -2596,7 +2267,6 @@ byId('importFile').addEventListener('change', async ev => {
         clearFilters();
       }
       renderJournal();
-      renderDaily();
       showToast('✓', '导入了 ' + total + ' 条',1800);
     };
   } catch (err) {
