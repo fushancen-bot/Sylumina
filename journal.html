@@ -1598,21 +1598,54 @@ function commitRows(rows, beforeRender) {
   return true;
 }
 
+// Keep the creation time for identity. Only a real user change advances the
+// revision, including two actions in the same millisecond.
+function revised(before, after) {
+  if (before.content === after.content && before.mood === after.mood &&
+      starOf(before) === starOf(after) && threadOf(before) === threadOf(after) &&
+      sameJSON(before.tags, after.tags)) return before;
+  const last = typeof before.editedAt === 'string' ? Date.parse(before.editedAt) : before.editedAt;
+  return {...after, editedAt:Math.max(Date.now(), before.timestamp + 1, (last ?? 0) + 1)};
+}
+
+// Legacy entries have no UUID. Keep a bounded set of previous text fingerprints
+// (original + recent versions), never a second copy of the old journal text.
+async function legacyHistory(row) {
+  try {
+    if (!globalThis.crypto?.subtle || typeof TextEncoder === 'undefined') return null;
+    const key = String(row.timestamp) + '\n' + row.content.trim().normalize('NFC');
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+    const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
+    const history = Array.isArray(row.legacyContentHashes) ? row.legacyContentHashes : [];
+    const unique = [...new Set([...history,hash])];
+    return unique.length > 16 ? [unique[0],...unique.slice(-15)] : unique;
+  } catch { return null; } // The App will flag an unverified match as a conflict.
+}
+
 function changeRows(indices, update) {
   const rows = snapshot.slice();
-  for (const i of indices) rows[i] = update({...rows[i]});
+  for (const i of indices) rows[i] = revised(rows[i], update({...rows[i]}));
   return commitRows(rows);
 }
 
 function clearThread(e) {
   for (const field of threadFields) delete e[field];
+  e.threadId = null; // Missing means unknown. Null explicitly detaches an entry.
   return e;
 }
 
 function tidyThread(rows, key) {
   if (!key) return;
-  const rest = rows.filter(e => threadOf(e) === key);
-  if (rest.length === 1) clearThread(rest[0]);
+  let survivor = -1;
+  for (let i=0; i<rows.length; i++) {
+    if (threadOf(rows[i]) !== key) continue;
+    if (survivor !== -1) return;
+    survivor = i;
+  }
+  if (survivor !== -1) {
+    const before = rows[survivor];
+    rows[survivor] = revised(before, clearThread({...before}));
+  }
 }
 
 function removeEntry(i) {
@@ -1718,13 +1751,22 @@ function editEntry(i) {
   });
   wireTags();
   const initialTags = byId('tagEdit').value;
-  byId('editForm').onsubmit = ev => {
+  const form = byId('editForm');
+  form.onsubmit = async ev => {
     ev.preventDefault();
+    if (form.inert) return;
     const content = byId('editBody').value;
     if (!content.trim()) return byId('editBody').focus();
     const tagText = byId('tagEdit').value;
     const patch = tagText === initialTags ? {} : {tags:parseTags(tagText)};
-    if (!changeRows([i], row => ({...row, content, mood, ...patch, editedAt:Date.now()}))) return;
+    if (!e.id && content !== e.content && !snapshot.some(other => other !== e && other.timestamp === e.timestamp)) {
+      form.inert = true;
+      const history = await legacyHistory(e);
+      form.inert = false;
+      if (!panel.open || byId('editForm') !== form || snapshot[i] !== e) return;
+      if (history) patch.legacyContentHashes = history;
+    }
+    if (!changeRows([i], row => ({...row, content, mood, ...patch}))) return;
     panel.close();
     if (threadView.open) drawThread();
     else restoreScrollAfterEdit(oldY);
@@ -1833,7 +1875,8 @@ byId('threadList').onclick = ev => {
   if (groups.get(openThreadId).length === 2 && !discardContinuation()) return;
   if (!confirm('将这条记录移出念头串？原文仍留在时间线。')) return;
   const rows = snapshot.map(e => ({...e}));
-  clearThread(rows[Number(b.dataset.leave)]);
+  const index = Number(b.dataset.leave);
+  rows[index] = revised(snapshot[index], clearThread(rows[index]));
   tidyThread(rows, openThreadId);
   if (commitRows(rows)) drawThread();
 };

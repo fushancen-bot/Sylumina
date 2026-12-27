@@ -47,7 +47,7 @@ function page(initial = {}, failure = {}) {
   const document = {...element(),documentElement:element(),body:element(),getElementById:el};
   const context = vm.createContext({
     document, window:{...element(),matchMedia:()=>({matches:false})}, navigator:{},
-    crypto:webcrypto, localStorage:storage, MutationObserver:class{observe(){}},
+    crypto:webcrypto, TextEncoder, localStorage:storage, MutationObserver:class{observe(){}},
     requestAnimationFrame(){}, setTimeout(){}, confirm:()=>true, alert:s=>alerts.push(s),
     capture:(text,name)=>downloads.push({text,name})
   });
@@ -119,7 +119,7 @@ test('native-style aliases, edit without tag loss, star, subset export, continue
   p.el('panel').close();
   p.run('editEntry(0)');
   p.el('editBody').value = 'revised';
-  p.el('editForm').onsubmit(submit);
+  await p.el('editForm').onsubmit(submit);
   p.run('const star = {dataset:{i:"0"}}; bindJournalEvents({querySelectorAll:q=>q===".star-btn"?[star]:[]}); star.onclick()');
   const edited = p.backup().journal[0];
   assert.equal(edited.content,'revised');
@@ -229,4 +229,109 @@ test('numeric months from previous December to next January without rewriting st
     assert.ok(p.el('entries').innerHTML.includes('>month'+i+'</p>'));
   });
   assert.equal(p.writes.length,0);
+});
+
+async function editBody(p, text, index=0) {
+  p.run('editEntry('+index+')');
+  p.el('editBody').value = text;
+  await p.el('editForm').onsubmit(submit);
+}
+function toggleStar(p, i=0) {
+  p.run('(()=>{const b={dataset:{i:'+i+'}};bindJournalEvents({querySelectorAll:q=>q===".star-btn"?[b]:[]});b.onclick()})()');
+}
+async function webExports() {
+  const p = page({[J]:JSON.stringify([{timestamp:1700000000123,content:'  测试🌱\n第一段  ',mood:'↑'}])});
+  p.run('Date.now = () => 1800000000000');
+  const original = p.backup();
+  assert.equal(p.writes.length,0);
+  await editBody(p,'中间版本');
+  await editBody(p,'修改稿');
+  toggleStar(p);
+  p.run('addTags([0])');
+  p.el('tagEdit').value = '标签甲，标签乙';
+  p.el('batchForm').onsubmit(submit);
+  p.run('textEl.value="新记录";selectedMood="↓"');
+  p.el('saveBtn').click();
+  p.run('picked.add(0);picked.add(1)');
+  p.el('join').onclick();
+  const joined = p.backup();
+  p.el('splitThread').onclick();
+  toggleStar(p,1);
+  p.run('editEntry(1)');
+  p.el('tagEdit').value = '';
+  await p.el('editForm').onsubmit(submit);
+  await editBody(p,'新记录改稿');
+  p.run('exportSelection([0,1],"test")');
+  p.el('subsetJSON').onclick();
+  return [original,joined,JSON.parse(p.downloads.at(-1).text)];
+}
+
+test('old and new entries keep identity across full and selected web exports',async()=>{
+  const [original,joined,split] = await webExports();
+  const [fresh,old] = joined.journal;
+  assert.equal(old.timestamp,original.journal[0].timestamp);
+  assert.equal(old.legacyContentHashes.length,2);
+  assert.equal(old.legacyContentHashes[0],require('node:crypto').createHash('sha256').update('1700000000123\n测试🌱\n第一段').digest('hex'));
+  assert.equal(old.editedAt,1800000000004);
+  assert.deepEqual(old.tags,['标签甲','标签乙']);
+  assert.equal(old.starred,true);
+  assert.ok(fresh.id && fresh.threadId === old.thoughtThreadID);
+  assert.equal(split.journal[1].id,fresh.id);
+  assert.equal(split.journal[1].content,'新记录改稿');
+  assert.equal(split.journal[0].starred,false);
+  assert.deepEqual(split.journal[0].tags,[]);
+  assert.ok(split.journal.every(e=>e.threadId === null && !e.thoughtThreadID));
+  assert.ok(split.journal[0].editedAt > old.editedAt && split.journal[1].editedAt > fresh.editedAt);
+});
+
+test('deleting or detaching a thread member revises the single survivor but not unrelated entries',()=>{
+  for (const deleteRow of [true,false]) {
+    const p = page({[J]:JSON.stringify([{...row,threadId:'t'}, {...row,timestamp:timestamp+1,threadID:'t'}, {...row,timestamp:timestamp+2}])});
+    if (deleteRow) p.run('removeEntry(0)');
+    else {
+      p.run('showThread("t")');
+      p.el('threadList').onclick({target:{closest:()=>({dataset:{leave:'0'},hasAttribute:()=>false})}});
+    }
+    const records = p.backup().journal;
+    assert.equal(records.length,deleteRow?2:3);
+    assert.equal(records.at(-1).editedAt,undefined);
+    assert.ok(records.slice(0,-1).every(e=>e.threadId === null && e.editedAt > e.timestamp));
+  }
+});
+
+test('unchanged tags do not advance edit time and missing crypto never blocks writing',async()=>{
+  const p = page({[J]:JSON.stringify([{...row,tags:['x']}])});
+  p.run('addTags([0])');
+  p.el('tagEdit').value = 'x';
+  p.el('batchForm').onsubmit(submit);
+  assert.equal(p.backup().journal[0].editedAt,undefined);
+  p.run('crypto = {}');
+  await editBody(p,'safe');
+  assert.equal(p.backup().journal[0].content,'safe');
+  assert.equal(p.backup().journal[0].legacyContentHashes,undefined);
+});
+
+test('async legacy edit does not write after closing the form or a concurrent change',async()=>{
+  for (const close of [true,false]) {
+    const p = page({[J]:JSON.stringify([row])});
+    const saving = editBody(p,'changed');
+    if (close) p.el('panel').close();
+    else p.db.set(J,'[]');
+    await saving;
+    assert.equal(p.writes.length,0);
+  }
+});
+
+test('legacy history keeps the original and recent text only, and avoids ambiguous timestamps',async()=>{
+  const p = page({[J]:JSON.stringify([row])});
+  await editBody(p,'v1');
+  const original = p.backup().journal[0].legacyContentHashes[0];
+  for (let i=2; i<=20; i++) await editBody(p,'v'+i);
+  const hashes = p.backup().journal[0].legacyContentHashes;
+  assert.equal(hashes.length,16);
+  assert.equal(hashes[0],original);
+  assert.equal(hashes.at(-1),require('node:crypto').createHash('sha256').update(timestamp+'\nv19').digest('hex'));
+  const ambiguous = page({[J]:JSON.stringify([row,{...row,content:'two'}])});
+  await editBody(ambiguous,'changed');
+  assert.equal(ambiguous.backup().journal[0].legacyContentHashes,undefined);
 });
