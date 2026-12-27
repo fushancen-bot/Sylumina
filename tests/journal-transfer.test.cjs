@@ -48,7 +48,7 @@ function page(initial = {}, failure = {}) {
   const context = vm.createContext({
     document, window:{...element(),matchMedia:()=>({matches:false})}, navigator:{},
     crypto:webcrypto, TextEncoder, localStorage:storage, MutationObserver:class{observe(){}},
-    requestAnimationFrame(){}, setTimeout(){}, confirm:()=>true, alert:s=>alerts.push(s),
+    requestAnimationFrame(){}, setTimeout(){}, clearTimeout(){}, confirm:()=>true, alert:s=>alerts.push(s),
     capture:(text,name)=>downloads.push({text,name})
   });
   const run = code => vm.runInContext(code,context);
@@ -334,4 +334,105 @@ test('legacy history keeps the original and recent text only, and avoids ambiguo
   const ambiguous = page({[J]:JSON.stringify([row,{...row,content:'two'}])});
   await editBody(ambiguous,'changed');
   assert.equal(ambiguous.backup().journal[0].legacyContentHashes,undefined);
+});
+
+function chooseFont(p,index) {
+  p.el('fontDropdown').click({stopPropagation(){},target:{closest:()=>({dataset:{idx:String(index)}})}});
+}
+test('Mincho is applied to the page and survives a reload without writing journal data',async()=>{
+  const p=page();
+  p.run('document.fonts={load:async()=>[{status:"loaded"}]}');
+  chooseFont(p,3);
+  await p.run('minchoLoading');
+  assert.equal(p.run('minchoReady'),true);
+  assert.equal(p.el('fontStatus').hidden,true);
+  assert.equal(p.db.get('xshan_font3'),'mincho');
+  assert.equal(page(Object.fromEntries(p.db)).run('FONTS[fontIdx].key'),'mincho');
+  assert.deepEqual(p.writes,['xshan_font3']);
+});
+test('failed CSS font can recover in place and repeated failures offer a non-blocking retry',async()=>{
+  const p=page();
+  p.run(`let canLoad=false,urls=[],installed=[];
+    document.fonts={load:async()=>{throw Error('offline')},add:face=>installed.push(face)};
+    class FontFace {constructor(name,url){urls.push(url)} async load(){if(!canLoad)throw Error('offline')}}
+  `);
+  chooseFont(p,3);
+  await p.run('minchoLoading');
+  assert.equal(p.el('fontStatus').hidden,false);
+  assert.equal(p.el('retryFont').hidden,false);
+  assert.deepEqual(p.alerts,[]);
+  p.run('canLoad=true');
+  p.el('retryFont').onclick();
+  await p.run('minchoLoading');
+  assert.equal(p.run('installed.length'),1);
+  assert.equal(p.run('new Set(urls).size'),2);
+  assert.match(p.run('FONTS[fontIdx].family'),/^'Huiwen Mincho Retry'/);
+  assert.equal(p.el('fontStatus').hidden,true);
+  assert.deepEqual(p.writes,['xshan_font3']);
+});
+test('late Mincho load never overrides the next choice',async()=>{
+  const p=page();
+  p.run('let finish; document.fonts={load:()=>new Promise(resolve=>{finish=resolve})}');
+  chooseFont(p,3);
+  chooseFont(p,1);
+  p.run('finish([{status:"loaded"}])');
+  await p.run('minchoLoading');
+  assert.equal(p.run('FONTS[fontIdx].key'),'system');
+  assert.equal(p.el('fontStatus').hidden,true);
+});
+
+const workerSource = require('node:fs').readFileSync(require('node:path').join(__dirname,'../sw.js'),'utf8');
+const baseURL = 'https://example.invalid/Sylumina/';
+const fontURL = new URL('汇文明朝体.woff2',baseURL).href;
+function fontWorker(previous,network) {
+  const saved = new Map(), listeners = {};
+  const caches = {
+    async open(){return {
+      async match(url){return saved.get(url)?.clone()},
+      async put(url,response){saved.set(url,response)}, async add(){}
+    }},
+    async match(url){if(url===fontURL)return previous?.clone()},
+    async keys(){return ['sylumina-journal-v30']},async delete(){previous=null}
+  };
+  const self={location:new URL('sw.js',baseURL),skipWaiting(){},clients:{claim(){}},
+    addEventListener:(name,fn)=>listeners[name]=fn};
+  vm.runInNewContext(workerSource,{self,caches,URL,fetch:network});
+  return {
+    saved,
+    async install(){
+      for(const event of ['install','activate']){
+        let task;
+        listeners[event]({waitUntil:promise=>task=promise});
+        await task;
+      }
+    },
+    get(suffix=''){
+      let task;
+      listeners.fetch({request:{url:fontURL+suffix,destination:'font'}, respondWith:promise=>task=promise});
+      return task;
+    }
+  };
+}
+test('worker preserves the existing Mincho file through an offline page upgrade',async()=>{
+  let hits=0;
+  const w=fontWorker(new Response('cached',{headers:{'Content-Type':'font/woff2'}}),async()=>{hits++;throw Error('offline')});
+  await w.install();
+  assert.equal(await (await w.get()).text(),'cached');
+  assert.equal(hits,0);
+});
+test('worker bypasses stale font on retry and caches the recovered response under the original URL',async()=>{
+  let hits=0;
+  const w=fontWorker(new Response('bad'),async(url,options)=>{
+    hits++; assert.equal(url,fontURL);assert.equal(options.cache,'reload');
+    return new Response('new',{headers:{'Content-Type':'font/woff2'}});
+  });
+  await w.install();
+  assert.equal(await (await w.get('?retry=1')).text(),'new');
+  assert.equal(await (await w.get()).text(),'new');
+  assert.equal(hits,1);
+});
+test('worker does not store an error page instead of the font',async()=>{
+  const w=fontWorker(null,async()=>new Response('oops',{headers:{'Content-Type':'text/html'}}));
+  await w.install();
+  assert.equal(w.saved.size,0);
 });

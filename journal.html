@@ -17,7 +17,7 @@
   <style>
     @font-face {
       font-family: 'Huiwen Mincho';
-      src: url('./汇文明朝体.woff2') format('woff2');
+      src: local('Huiwen-mincho'), local('汇文明朝体'), url('./汇文明朝体.woff2') format('woff2');
       font-weight: normal;
       font-style: normal;
       font-display: swap;
@@ -166,6 +166,8 @@
     }
     .font-option.active { background: rgba(139,115,85,0.1); color: rgba(90,74,56,0.85); }
     .font-option:hover:not(.active) { background: rgba(139,115,85,0.05); }
+    #fontStatus { margin: -18px 0 16px; font: 13px var(--font-system); color: var(--text-body); }
+    #retryFont { color: var(--accent); text-decoration: underline; }
     .theme-picker-wrap { position: relative; }
     .theme-picker-btn {
       width: 36px; height: 36px;
@@ -728,6 +730,8 @@
     body.memory-open { overflow: hidden; }
 
     /* ===== Font specific ===== */
+    html[data-font="mincho"] textarea, html[data-font="mincho"] .entry p,
+    html[data-font="mincho"] .memory-card p { font-weight: 400; }
     html[data-font="serif"] .entry p,
     html[data-font="serif"] #editBody { color: rgba(42,37,32,0.93); font-weight: 400; }
     html[data-font="system"] .entry p { font-size: 14.5px; color: rgba(42,37,32,0.95); font-weight: 400; }
@@ -1014,6 +1018,11 @@
     </div>
   </header>
 
+  <div id="fontStatus" hidden>
+    <span id="fontMessage" role="status"></span>
+    <button class="quiet" id="retryFont" hidden>重试</button>
+  </div>
+
   <section id="recovery" class="input-card" role="alert" hidden>
     <strong id="recoveryTitle"></strong>
     <p>已暂停写入。请先复制草稿，下载可读取的原件，勿清除浏览器数据。有正常备份时，可在另一个浏览器中导入核对。</p>
@@ -1183,10 +1192,57 @@ function renderFontPicker() {
   ).join('');
 }
 
+const fontStatus = document.getElementById('fontStatus');
+const retryFont = document.getElementById('retryFont');
+let minchoReady = false;
+let minchoLoading = null;
+let minchoAttempt = 0;
+function fontMessage(text, retry = false) {
+  fontStatus.hidden = !text;
+  document.getElementById('fontMessage').textContent = text;
+  retryFont.hidden = !retry;
+}
+
+async function loadMincho() {
+  try {
+    const faces = await document.fonts.load('400 16px "Huiwen Mincho"', '碎碎念');
+    if (faces.some(f => f.status === 'loaded')) return;
+  } catch { /* A failed CSS font can stay failed for the lifetime of the page. */ }
+  const source = 'url("./汇文明朝体.woff2?retry=' + (++minchoAttempt) + '") format("woff2")';
+  const face = new FontFace('Huiwen Mincho Retry', source);
+  await face.load();
+  document.fonts.add(face);
+  const option = FONTS.find(f => f.key === 'mincho');
+  option.family = "'Huiwen Mincho Retry', " + option.family;
+}
+
+function ensureMincho() {
+  if (!document.fonts?.load || minchoReady || minchoLoading) return;
+  const selected = () => FONTS[fontIdx].key === 'mincho';
+  const timer = setTimeout(() => {
+    if (selected()) fontMessage('正在加载明朝体，稍后会自动切换。');
+  }, 600);
+  minchoLoading = loadMincho().then(() => {
+    minchoReady = true;
+    if (selected()) applyFont();
+  }, () => {
+    if (selected()) fontMessage('明朝体暂时没加载成功，已用备用字体显示。', true);
+  }).finally(() => {
+    clearTimeout(timer);
+    minchoLoading = null;
+  });
+}
+retryFont.onclick = () => { fontMessage('正在重新加载明朝体…'); ensureMincho(); };
+window.addEventListener('online', () => {
+  if (FONTS[fontIdx].key === 'mincho' && !minchoReady) ensureMincho();
+});
+
 function applyFont() {
+  fontMessage('');
   document.documentElement.style.setProperty('--font-current', FONTS[fontIdx].family);
   document.documentElement.setAttribute('data-font', FONTS[fontIdx].key);
   renderFontPicker();
+  if (FONTS[fontIdx].key === 'mincho') ensureMincho();
 }
 
 function renderThemePicker() {
