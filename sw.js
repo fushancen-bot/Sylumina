@@ -1,4 +1,26 @@
-const CACHE = 'sylumina-journal-v30';
+const CACHE = 'sylumina-journal-v31';
+// The 8 MB font is unchanged across page updates. Keep its last good copy
+// even if the new service worker installs on an unreliable connection.
+const FONT_CACHE = 'sylumina-font-498a4df1';
+const MINCHO = new URL('./汇文明朝体.woff2', self.location.href).href;
+
+async function minchoResponse(retry = false) {
+  const cache = await caches.open(FONT_CACHE).catch(() => null);
+  if (!retry) {
+    const saved = await cache?.match(MINCHO).catch(() => null);
+    if (saved) return saved;
+    const previous = await caches.match(MINCHO).catch(() => null);
+    if (previous?.status === 200 && !previous.headers.get('content-type')?.includes('text/html')) {
+      if (cache) await cache.put(MINCHO, previous.clone()).catch(() => {});
+      return previous;
+    }
+  }
+  const response = await fetch(MINCHO, {cache:retry ? 'reload' : 'default'});
+  if (cache && response.status === 200 && !response.headers.get('content-type')?.includes('text/html')) {
+    await cache.put(MINCHO, response.clone()).catch(() => {});
+  }
+  return response;
+}
 
 const PRECACHE = [
   './index.html',
@@ -6,7 +28,6 @@ const PRECACHE = [
   './tree.html',
   './habits.html',
   './tracker.html',
-  './%E6%B1%87%E6%96%87%E6%98%8E%E6%9C%9D%E4%BD%93.woff2',
   './manifest.json',
   './manifest-tree.json',
   './manifest-habits.json',
@@ -39,7 +60,7 @@ const PRECACHE = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE).then(cache =>
-      Promise.allSettled(PRECACHE.map(url => cache.add(url)))
+      Promise.allSettled([minchoResponse(), ...PRECACHE.map(url => cache.add(url))])
     )
   );
   self.skipWaiting();
@@ -75,6 +96,11 @@ self.addEventListener('fetch', event => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  if (url.origin + url.pathname === MINCHO) {
+    event.respondWith(minchoResponse(url.searchParams.has('retry')));
+    return;
+  }
 
   // HTML: network-first so updates always show immediately;
   // fall back to cache only when truly offline
